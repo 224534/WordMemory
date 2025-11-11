@@ -11,7 +11,7 @@ import com.sunnyweather.wordmemory.logic.model.WordPrefer
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
 
-    abstract fun wordsDao() : WordsDao
+    abstract fun booksNamesDao() : BooksNamesDao
 
     companion object {
 

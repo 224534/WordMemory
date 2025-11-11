@@ -13,12 +13,15 @@ import com.sunnyweather.wordmemory.R
 import com.sunnyweather.wordmemory.logic.model.WordPrefer
 import com.sunnyweather.wordmemory.ui.home.MainActivity
 
-class BookAdapter(activity: BookActivity, private var books: List<WordPrefer>) : //源list直接来自viewModel中，因此在设置完，检测到改变后，直接刷新即可
+class BookAdapter(
+    private val onDeleteClick : (WordPrefer) -> Unit,
+    private val onSetClick : (WordPrefer) -> Unit,
+    private val onOpenClick : (WordPrefer) -> Unit,
+    private val onItemClick : (WordPrefer) -> Unit
+) : //源list直接来自viewModel中，因此在设置完，检测到改变后，直接刷新即可
     RecyclerView.Adapter<BookAdapter.ViewHolder>() {
 
-    private val context = activity
-
-    private val viewModel = activity.viewModel
+    private var books : List<WordPrefer> = listOf()
 
     inner class ViewHolder(view: View): RecyclerView.ViewHolder(view) {
         val bookName = view.findViewById<TextView>(R.id.bookName)
@@ -31,8 +34,8 @@ class BookAdapter(activity: BookActivity, private var books: List<WordPrefer>) :
         parent: ViewGroup,
         viewType: Int
     ): ViewHolder {
-        val view = LayoutInflater.from(context).inflate(R.layout.book_item, parent, false)
-        val holder =  ViewHolder(view)
+        val view = LayoutInflater.from(parent.context).inflate(R.layout.book_item, parent, false)
+        /*val holder =  ViewHolder(view)
         holder.apply {
             bookDeleteBtn.setOnClickListener {
                 AlertDialog.Builder(context).apply {
@@ -74,21 +77,38 @@ class BookAdapter(activity: BookActivity, private var books: List<WordPrefer>) :
                 context.finish()
             }
         }
-        return holder
+        return holder*/
+        return ViewHolder(view)
     }
 
     override fun onBindViewHolder(
         holder: ViewHolder,
         position: Int
     ) {
-        holder.bookName.text = books[position].name
+        val book = books[position]
+
+        holder.apply {
+            bookName.text = book.name
+            bookDeleteBtn.setOnClickListener { onDeleteClick(book) }
+            bookSetBtn.setOnClickListener { onSetClick(book) }
+            open.setOnClickListener { onOpenClick(book) }
+            itemView.setOnClickListener { onItemClick(book) }
+        }
+        // 使用回调函数处理改变逻辑
+
     }
 
     override fun getItemCount() = books.size
 
-    fun submitList(newBooks: List<WordPrefer>) {
-        books = newBooks
+//    fun submitList(newBooks: List<WordPrefer>) {
+//        books = newBooks
+//        notifyDataSetChanged()
+//    }
+
+    fun updateBooks(updatedBooks: List<WordPrefer>) {
+        books = updatedBooks
         notifyDataSetChanged()
+
     }
 
 }

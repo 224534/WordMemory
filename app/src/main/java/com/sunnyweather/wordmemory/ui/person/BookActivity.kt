@@ -12,6 +12,7 @@ import android.widget.ImageView
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultLauncher
 import androidx.annotation.RequiresApi
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import androidx.lifecycle.Observer
@@ -21,7 +22,9 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.sunnyweather.wordmemory.R
 import com.sunnyweather.wordmemory.getResultLauncher
+import com.sunnyweather.wordmemory.logic.model.WordPrefer
 import com.sunnyweather.wordmemory.makeToast
+import com.sunnyweather.wordmemory.ui.home.MainActivity
 
 class BookActivity : AppCompatActivity() {
 
@@ -46,15 +49,24 @@ class BookActivity : AppCompatActivity() {
         val topMargin = findViewById<ImageView>(R.id.topMargin)
         val bottomMargin =  findViewById<ImageView>(R.id.bottomMargin)
 
-        if(viewModel.isInitialized == false) {
-            viewModel.likeOrNot = intent.getBooleanExtra("like_or_not", false)
-            viewModel.isInitialized = true
-        }
-
         val layoutManager = LinearLayoutManager(this)
         recyclerView.layoutManager = layoutManager
-        adapter = BookAdapter(this, viewModel.getBooks())
+        adapter = BookAdapter(
+            onDeleteClick = { book -> deleteBook(book) },
+            onSetClick = { book -> setBook(book) },
+            onOpenClick = { book -> openBook(book) },
+            onItemClick = { book -> openItem(book) }
+        )
         recyclerView.adapter = adapter
+
+        if(viewModel.isInitialized == false) {
+            viewModel.likeOrNot = intent.getBooleanExtra("like_or_not", false)
+            viewModel.loadBooks() // 加载数据源
+            viewModel.isInitialized = true
+        }
+        viewModel.books.observe(this) { books ->
+            adapter.updateBooks(books)
+        }
 
         setSupportActionBar(toolBar)
         supportActionBar?.let {
@@ -75,12 +87,11 @@ class BookActivity : AppCompatActivity() {
         bottomMargin.layoutParams = params
 
         setResultLauncher = getResultLauncher { data ->
+            // 修改book名字
             val bookName = data.getStringExtra("book_name")
             val bookId = data.getLongExtra("book_id", 0)
-            val book = viewModel.getBookById(bookId)
             if(bookName != null) {
-                book.name = bookName
-                viewModel.updateBookItem(book)
+                viewModel.updateBookNameById(bookId, bookName)
             }
         }
         val addResultLauncher = getResultLauncher { data ->
@@ -101,16 +112,14 @@ class BookActivity : AppCompatActivity() {
 
         searchBtn.setOnClickListener {
             val search = searchEdit.text.toString().trim()
-            val searchResult = if(search.isNotEmpty()) {
-                viewModel.getBooks().filter { it.name.contains(search, ignoreCase = true) }
+            if(search.isNotEmpty()) {
+                val searchResult = viewModel.books.value?.filter { it.name.contains(search, ignoreCase = true) } ?: listOf()
+                // 为空则返回空列表
+                adapter.updateBooks(searchResult)
             }
-            else viewModel.getBooks()
-            adapter.submitList(searchResult)
+            else viewModel.refresh()
+            // 如果没有搜索值，则直接刷新即可，表示显示全部
         }
-
-        viewModel.books.observe(this, Observer { value ->
-            adapter.submitList(value)
-        })
 
     }
 
@@ -121,6 +130,43 @@ class BookActivity : AppCompatActivity() {
             }
         }
         return true
+    }
+
+    fun deleteBook(book: WordPrefer) {
+        AlertDialog.Builder(this).apply {
+            setMessage("删除这个文件？")
+            setCancelable(true)
+            setPositiveButton("确定") { dialog, which ->
+                viewModel.deleteBookItem(book)
+            }
+            setNegativeButton("取消") { dialog, which -> }
+            show()
+        }
+    }
+
+    fun setBook(book: WordPrefer) {
+        val intent = Intent(this, BookDialogActivity::class.java)
+        intent.putExtra("book_name", book.name)
+        intent.putExtra("book_id", book.id)
+        setResultLauncher.launch(intent)
+        //更改数据在onResult部分
+    }
+
+    fun openBook(book: WordPrefer) {
+        val intent = Intent(this, MainActivity::class.java)
+        intent.putExtra("book_id", book.id)
+        intent.putExtra("like_or_not", viewModel.likeOrNot)
+        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK //清楚所有其他页面
+        startActivity(intent)
+        finish()
+    }
+
+    fun openItem(book: WordPrefer) {
+        val intent = Intent(this, WordActivity::class.java)
+        intent.putExtra("book_id", book.id)
+        intent.putExtra("book_name", book.name)
+        intent.putExtra("like_or_not", viewModel.likeOrNot)
+        startActivity(intent)
     }
 
     /*override fun onActivityResult(
