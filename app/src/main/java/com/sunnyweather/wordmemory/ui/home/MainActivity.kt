@@ -2,8 +2,7 @@ package com.sunnyweather.wordmemory.ui.home
 
 import android.annotation.SuppressLint
 import android.content.Intent
-import android.graphics.BitmapFactory
-import android.net.Uri
+import android.graphics.Bitmap
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
@@ -18,10 +17,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
-import androidx.core.text.isDigitsOnly
 import androidx.core.view.GravityCompat
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.google.android.material.navigation.NavigationView
 import com.sunnyweather.wordmemory.R
@@ -30,7 +29,9 @@ import com.sunnyweather.wordmemory.getResultLauncher
 import com.sunnyweather.wordmemory.logic.ImageStoreManager
 import com.sunnyweather.wordmemory.makeToast
 import com.sunnyweather.wordmemory.ui.person.BookActivity
-import kotlin.concurrent.thread
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : AppCompatActivity() {
 
@@ -38,59 +39,139 @@ class MainActivity : AppCompatActivity() {
         ViewModelProvider(this).get(MainViewModel::class.java)
     }
 
-    val MODE_MEMORY = 1
-    val MODE_RANDOM = 2
-    val MODE_LIKE = 4
+    companion object {
+        const val MODE_MEMORY = 1 // 0表示默写，1表示背诵
+        const val MODE_RANDOM = 2 // 0表示随机，1表示顺序
+        const val MODE_LIKE = 4 // 0表示非收藏，1表示收藏
+    }
     //使用二进制数码表示模式状态
-    var bookId = -1L
 
     private val imageName = "header_image"
+
+    private lateinit var toolBar : Toolbar
+    private lateinit var navigationView : NavigationView
+    private lateinit var wordEdit : EditText
+    private lateinit var translate : TextView
+    private lateinit var last : Button
+    private lateinit var next : Button
+    private lateinit var first : Button
+    private lateinit var finish : Button
+    private lateinit var placeLayout : LinearLayout
+    private lateinit var topMargin : ImageView
+    private lateinit var headerView : View
+    private lateinit var headImage : ImageView
+    private lateinit var tip : TextView
 
     @SuppressLint("ClickableViewAccessibility", "InternalInsetResource")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
-        val toolBar = findViewById<Toolbar>(R.id.toolBar)
-        val navigationView = findViewById<NavigationView>(R.id.navView)
-        val wordEdit = findViewById<EditText>(R.id.wordEdit)
-        val translate = findViewById<TextView>(R.id.translate)
-        val last = findViewById<Button>(R.id.last)
-        val next = findViewById<Button>(R.id.next)
-        val first = findViewById<Button>(R.id.first)
-        val finish = findViewById<Button>(R.id.finish)
-        val placeLayout = findViewById<LinearLayout>(R.id.placeLayout)
-        val topMargin = findViewById<ImageView>(R.id.topMargin)
-        val headerView = navigationView.getHeaderView(0)
-        val headImage = headerView.findViewById<ImageView>(R.id.headImage)
-        val tip = headerView.findViewById<TextView>(R.id.tip)
 
+        toolBar = findViewById<Toolbar>(R.id.toolBar)
+        navigationView = findViewById<NavigationView>(R.id.navView)
+        wordEdit = findViewById<EditText>(R.id.wordEdit)
+        translate = findViewById<TextView>(R.id.translate)
+        last = findViewById<Button>(R.id.last)
+        next = findViewById<Button>(R.id.next)
+        first = findViewById<Button>(R.id.first)
+        finish = findViewById<Button>(R.id.finish)
+        placeLayout = findViewById<LinearLayout>(R.id.placeLayout)
+        topMargin = findViewById<ImageView>(R.id.topMargin)
+        headerView = navigationView.getHeaderView(0)
+        headImage = headerView.findViewById<ImageView>(R.id.headImage)
+        tip = headerView.findViewById<TextView>(R.id.tip)
+
+        // 先加载重要的UI
+        loadMainUI()
+
+        // 然后再加载不重要的UI以及无法即可看到的数据
+        loadSubMainUIAndData()
+
+    }
+
+    // 在这里实现加载主要UI，即立刻可以被看到的UI
+    fun loadMainUI() {
+        // 加载状态栏
         setSupportActionBar(toolBar)
         supportActionBar?.let {
             it.setDisplayHomeAsUpEnabled(true)
             it.setHomeAsUpIndicator(R.drawable.ic_home)
         }
 
-        thread { //开启线程加载，节约进入程序的时间
-            val headerImageRes = ImageStoreManager.loadImage(this, imageName)
-            runOnUiThread {
-                if(headerImageRes != null) {
-                    Glide.with(this).load(headerImageRes).into(headImage)
-                    tip.visibility = View.INVISIBLE //加载到图片就隐藏
-                }
-                else tip.visibility = View.VISIBLE //否则加载出来
-            }
+        // 主界面UI，将无用的按钮之类的设置为不可见,并调整上下高度
+        last.visibility = View.INVISIBLE
+        next.visibility = View.INVISIBLE
+        first.visibility = View.INVISIBLE
+        finish.visibility = View.INVISIBLE
+        placeLayout.visibility = View.INVISIBLE
+        val resourceId = resources.getIdentifier("status_bar_height", "dimen", "android")
+        val statusBarHeight = resources.getDimensionPixelSize(resourceId)
+        val layoutParams = topMargin.layoutParams
+        layoutParams.height = statusBarHeight - 20
+        topMargin.layoutParams = layoutParams
+
+        // 加载viewModel中的数据
+        val likeOrNot = intent.getBooleanExtra("like_or_not", false)
+        if(likeOrNot) viewModel.mode = viewModel.mode xor MODE_LIKE
+        viewModel.bookId = intent.getLongExtra("book_id", -1)
+        if(viewModel.bookId == -1L) {
+            translate.text = "打开一个文件"
         }
+        else {
+
+            if(viewModel.isInitialized == false) {
+                viewModel.bookName = intent.getStringExtra("book_name") ?: ""
+
+                lifecycleScope.launch {
+                    viewModel.loadWordsList()
+                    // 注意，此时这里已经改成挂起函数，可以保证顺序执行
+                    viewModel.isInitialized = true
+                    // 加载完数据后在设置成已初始化
+                    if(viewModel.words.isNotEmpty()) {
+                        setMainText()
+                        last.visibility = View.VISIBLE
+                        next.visibility = View.VISIBLE
+                        first.visibility = View.VISIBLE
+                        placeLayout.visibility = View.VISIBLE
+                        wordEdit.isSaveEnabled = true //重建时恢复可保存状态
+                    }
+                    else translate.text = "这里需要你的单词"
+                }
+            }
+            setTitle()
+
+        }
+    }
+
+    fun loadSubMainUIAndData() {
+        // 在这里实现加载次要UI，即不会立刻被看到的UI，以及与UI无关的数据
         val headImageResultLauncher = getResultLauncher { data ->
             data.data?.let { uri ->
                 Glide.with(this@MainActivity).load(uri).into(headImage)
-                thread { //加载完成后，使用线程储存，节约展示图片的时间
-                    val bitmap = getBitmapFromUri(uri)!!
-                    ImageStoreManager.saveImage(this@MainActivity, bitmap, imageName)
-                    tip.visibility = View.INVISIBLE
+                lifecycleScope.launch(Dispatchers.IO) {
+                    //加载完成后，使用IO线程储存，节约展示图片的时间
+                    val bitmap = getBitmapFromUri(uri)
+                    bitmap?.let {
+                        ImageStoreManager.saveImage(this@MainActivity, bitmap, imageName)
+                        tip.visibility = View.INVISIBLE
+                    }
                 }
             }
         }
+        lifecycleScope.launch { //开启线程加载，节约进入程序的时间
+            var headerImageRes: Bitmap? = null
+            withContext(Dispatchers.IO) {
+                headerImageRes = ImageStoreManager.loadImage(this@MainActivity, imageName)
+            }
+
+            if(headerImageRes != null) {
+                Glide.with(this@MainActivity).load(headerImageRes).into(headImage)
+                tip.visibility = View.INVISIBLE //加载到图片就隐藏
+            }
+            else tip.visibility = View.VISIBLE //否则加载出来
+        }
+
         navigationView.setNavigationItemSelectedListener { menuItem ->
             when(menuItem.itemId) {
                 R.id.book -> {
@@ -112,61 +193,17 @@ class MainActivity : AppCompatActivity() {
             intent.type = "image/*"
             headImageResultLauncher.launch(intent)
         }
-
-        last.visibility = View.INVISIBLE
-        next.visibility = View.INVISIBLE
-        first.visibility = View.INVISIBLE
-        finish.visibility = View.INVISIBLE
-        placeLayout.visibility = View.INVISIBLE
-        val resourceId = resources.getIdentifier("status_bar_height", "dimen", "android")
-        val statusBarHeight = resources.getDimensionPixelSize(resourceId)
-        resources.getDimension(R.dimen.status_bar_height)
-        val layoutParams = topMargin.layoutParams
-        layoutParams.height = statusBarHeight - 20
-        topMargin.layoutParams = layoutParams
-
-        val likeOrNot = intent.getBooleanExtra("like_or_not", false)
-        if(likeOrNot) viewModel.MODE = viewModel.MODE xor MODE_LIKE
-        bookId = intent.getLongExtra("book_id", -1)
-        if(bookId == -1L) {
-            //"打开文件失败".makeToast()
-            translate.text = "打开一个文件"
-        }
-        else {
-
-            if(viewModel.isInitialized == false) {
-                viewModel.book = viewModel.getBookById(bookId) //book不会变，不需要重建
-                viewModel.isInitialized = true
-            }
-
-            //下面的是切换模式时会改变的内容
-
-            if(viewModel.title == null) { //title会变，需要重建
-                val builder = StringBuilder()
-                builder.append(viewModel.book.name)
-                if(viewModel.MODE and MODE_LIKE != 0) { //判断是否为收藏
-                    builder.append("（收藏）")
-                }
-                viewModel.title = builder.toString()
-            }
-            supportActionBar?.title = viewModel.title
-
-            if(viewModel.book.words.isNotEmpty()) {
-                setMainText()
-                last.visibility = View.VISIBLE
-                next.visibility = View.VISIBLE
-                first.visibility = View.VISIBLE
-                placeLayout.visibility = View.VISIBLE
-                wordEdit.isSaveEnabled = true //重建时恢复可保存状态
-            }
-            else {
-                translate.text = "这里需要你的单词"
-            }
-
-        }
-
+        // 导航栏小头像以及其他信息，可以稍后显示
     }
 
+    // 重新设置展示单词本，表示切换模式
+    fun reSetWordsShow() {
+        setTitle()
+        setMainText()
+        // 只有这两个操作内的变量受到模式影响，其他例如words，bookName等不会受到模式影响
+    }
+
+    // 设置真正显示的总单词列表，模式信息，以及相关的一系列按钮操作，并设置第一个显示的单词
     fun setMainText() {
         val wordEdit = findViewById<EditText>(R.id.wordEdit)
         val wordTips = findViewById<TextView>(R.id.wordTips)
@@ -182,11 +219,11 @@ class MainActivity : AppCompatActivity() {
         val placeSwitcher = findViewById<ViewSwitcher>(R.id.placeSwitcher)
 
         setModeText()
-        getWordsFinal()
+        viewModel.setWordsShow()
         setItemText(viewModel.positionNow)
-        listSize.text = "${viewModel.wordsFinal.size}"
+        listSize.text = "${viewModel.wordsShow.size}"
 
-        if(viewModel.MODE and MODE_MEMORY == 0) { //背诵模式
+        if(viewModel.mode and MODE_MEMORY == 0) { //背诵模式
             viewSwitcher.displayedChild = 0 //背诵模式不可见输入
             finish.visibility = View.INVISIBLE //也不应该有完成
             wordTips.visibility = View.INVISIBLE //也不该有提示
@@ -215,7 +252,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         next.setOnClickListener {
-            if(viewModel.positionNow == viewModel.wordsFinal.size - 1) { //已经是最后一个
+            if(viewModel.positionNow == viewModel.wordsShow.size - 1) { //已经是最后一个
                 "没有下一个了".makeToast()
             }
             else {
@@ -227,14 +264,14 @@ class MainActivity : AppCompatActivity() {
 
         finish.setOnClickListener {
             val inputWord = wordEdit.text.toString().trim()
-            if(inputWord == viewModel.wordsFinal[viewModel.positionNow].word) {
+            if(inputWord == viewModel.wordsShow[viewModel.positionNow].word) {
                 wordTips.setTextColor(ContextCompat.getColor(this, R.color.inputRight))
                 wordTips.text = "正确！"
                 saveInputAndTips(R.color.inputRight)
             }
             else {
                 wordTips.setTextColor(ContextCompat.getColor(this, R.color.inputWrong))
-                wordTips.text = "正确答案为：${viewModel.wordsFinal[viewModel.positionNow].word}"
+                wordTips.text = "正确答案为：${viewModel.wordsShow[viewModel.positionNow].word}"
                 saveInputAndTips(R.color.inputWrong)
             }
         }
@@ -251,7 +288,7 @@ class MainActivity : AppCompatActivity() {
             var place = placeText.toIntOrNull()
             if(place != null) {
                 place = place - 1 //适应数组
-                if(place >= 0 && place < viewModel.wordsFinal.size) {
+                if(place >= 0 && place < viewModel.wordsShow.size) {
                     viewModel.positionNow = place
                     setItemText(viewModel.positionNow)
                 }
@@ -265,41 +302,44 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // 设置模式信息，即显示在状态栏上的文字
     fun setModeText() {
         val modeText = findViewById<TextView>(R.id.modeText)
         val builder = StringBuilder()
         builder.append("当前模式：")
-        if(viewModel.MODE and MODE_MEMORY == 0)
+        if(viewModel.mode and MODE_MEMORY == 0)
             builder.append("背诵")
         else
             builder.append("默写")
         builder.append("/")
-        if(viewModel.MODE and MODE_RANDOM == 0)
+        if(viewModel.mode and MODE_RANDOM == 0)
             builder.append("顺序")
         else
             builder.append("随机")
         modeText.text = builder.toString()
     }
 
-    fun getWordsFinal() {
-        val words = if(viewModel.MODE and MODE_LIKE == 0) viewModel.book.words
-            else viewModel.book.words.filter { it.like == true }
-        viewModel.wordsFinal = if(viewModel.MODE and MODE_RANDOM != 0) { //需要实现随机
-            words.shuffled()
+    fun setTitle() { // 设置标题栏
+        val builder = StringBuilder()
+        builder.append(viewModel.bookName)
+        if(viewModel.mode and MODE_LIKE != 0) { //判断是否为收藏
+            builder.append("（收藏）")
         }
-        else words
+        viewModel.title = builder.toString()
+
+        supportActionBar?.title = viewModel.title
     }
 
-
+    // 设置单个单词的文字信息
     @SuppressLint("SetTextI18n")
     fun setItemText(position: Int) {
         val placeText = findViewById<TextView>(R.id.placeText)
         val translate = findViewById<TextView>(R.id.translate)
         val placeSwitcher = findViewById<ViewSwitcher>(R.id.placeSwitcher)
-        translate.text = viewModel.wordsFinal[position].translate
+        translate.text = viewModel.wordsShow[position].translate
         placeSwitcher.displayedChild = 1
         placeText.text = "${position + 1}"
-        if(viewModel.MODE and MODE_MEMORY == 0) {
+        if(viewModel.mode and MODE_MEMORY == 0) {
             setTextToMemory(position)
         }
         else setTextToWrite(position)
@@ -307,7 +347,7 @@ class MainActivity : AppCompatActivity() {
 
     fun setTextToMemory(position: Int) {
         val word = findViewById<TextView>(R.id.word)
-        word.text = viewModel.wordsFinal[position].word
+        word.text = viewModel.wordsShow[position].word
     }
 
     fun setTextToWrite(position: Int) {
@@ -324,7 +364,7 @@ class MainActivity : AppCompatActivity() {
     fun saveInputAndTips(color: Int = -1) {
         val wordEdit = findViewById<EditText>(R.id.wordEdit)
         val wordTips = findViewById<TextView>(R.id.wordTips)
-        if(viewModel.MODE and MODE_MEMORY != 0) {
+        if(viewModel.mode and MODE_MEMORY != 0) {
             viewModel.inputWords[viewModel.positionNow] = wordEdit.text.toString().trim()
             viewModel.tips[viewModel.positionNow].tip = wordTips.text.toString()
             if(color != -1) viewModel.tips[viewModel.positionNow].color = color
@@ -336,12 +376,12 @@ class MainActivity : AppCompatActivity() {
         if(menu != null) {
             val memoryOrNot = menu.findItem(R.id.memoryOrNot)
             val randomOrNot = menu.findItem(R.id.randomOrNot)
-            if(bookId != -1L) {
-                if(viewModel.MODE and MODE_MEMORY == 0)
+            if(viewModel.bookId != -1L) {
+                if(viewModel.mode and MODE_MEMORY == 0)
                     memoryOrNot.title = "切换为默写模式"
                 else
                     memoryOrNot.title = "切换为背诵模式"
-                if(viewModel.MODE and MODE_RANDOM == 0)
+                if(viewModel.mode and MODE_RANDOM == 0)
                     randomOrNot.title = "切换为随机模式"
                 else
                     randomOrNot.title = "切换为顺序模式"
@@ -358,21 +398,21 @@ class MainActivity : AppCompatActivity() {
                 drawerLayout.openDrawer(GravityCompat.START)
             }
             R.id.memoryOrNot -> { //切换是否背诵
-                if(bookId != -1L) {
+                if(viewModel.bookId != -1L) {
                     wordEdit.isSaveEnabled = false //暂时去除可保存状态
-                    viewModel.MODE = viewModel.MODE xor MODE_MEMORY
+                    viewModel.mode = viewModel.mode xor MODE_MEMORY
                     viewModel.clearChangeable()
                     viewModel.clearEdit = true
-                    recreate()
+                    reSetWordsShow()
                 }
             }
             R.id.randomOrNot -> { //切换是否随机
-                if(bookId != -1L) {
+                if(viewModel.bookId != -1L) {
                     wordEdit.isSaveEnabled = false //暂时去除可保存状态
-                    viewModel.MODE = viewModel.MODE xor MODE_RANDOM
+                    viewModel.mode = viewModel.mode xor MODE_RANDOM
                     viewModel.clearChangeable()
                     viewModel.clearEdit = true
-                    recreate()
+                    reSetWordsShow()
                 }
             }
         }

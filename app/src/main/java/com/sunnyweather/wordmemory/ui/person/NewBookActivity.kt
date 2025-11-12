@@ -25,8 +25,8 @@ class NewBookActivity : AppCompatActivity() {
         }
         finish.setOnClickListener {
             val bookName = bookEdit.text.toString().trim()
-            Repository.insertBookItem(bookName)
             val intent = Intent()
+            intent.putExtra("book_name", bookName)
             setResult(RESULT_OK, intent)
             finish()
         }

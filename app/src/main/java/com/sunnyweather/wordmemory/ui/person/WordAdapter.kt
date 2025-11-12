@@ -14,19 +14,15 @@ import com.sunnyweather.wordmemory.R
 import com.sunnyweather.wordmemory.getResultLauncher
 import com.sunnyweather.wordmemory.logic.model.Word
 
-class WordAdapter(activity: WordActivity, word: List<Word>) :
+class WordAdapter(
+    private val likeOrNot: Boolean = false,
+    private val onDeleteClick: (Long) -> Unit,
+    private val onLikeClick: (Word) -> Unit,
+    private val onSetClick: (Word) -> Unit
+) :
     RecyclerView.Adapter<WordAdapter.ViewHolder>() {
 
-    private val context = activity
-
-    private val viewModel = activity.viewModel
-
-    var words: List<Word>
-
-    init {
-        words = if(viewModel.likeOrNot == false) word
-        else word.filter { it.like == true }
-    }
+    private var words = mutableListOf<Word>()
 
     inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val wordText = view.findViewById<TextView>(R.id.wordText)
@@ -40,10 +36,40 @@ class WordAdapter(activity: WordActivity, word: List<Word>) :
         parent: ViewGroup,
         viewType: Int
     ): ViewHolder {
-        val view = LayoutInflater.from(context).inflate(R.layout.word_item, parent, false)
-        val holder = ViewHolder(view)
+        val view = LayoutInflater.from(parent.context).inflate(R.layout.word_item, parent, false)
+        return ViewHolder(view)
+    }
+
+    override fun onBindViewHolder(
+        holder: ViewHolder,
+        position: Int
+    ) {
+        val word = words[position]
         holder.apply {
-            wordDeleteBtn.setOnClickListener {
+            wordText.text = word.word
+            translateText.text = word.translate
+            if(word.like == true) {
+                likeBtn.setBackgroundResource(R.drawable.liked)
+            }
+            else likeBtn.setBackgroundResource(R.drawable.like)
+
+            wordDeleteBtn.setOnClickListener { onDeleteClick(word.id) }
+            likeBtn.setOnClickListener { onLikeClick(word) }
+            wordSetBtn.setOnClickListener { onSetClick(word) }
+        }
+    }
+
+    override fun getItemCount() = words.size
+
+    fun updateWords(newWords: MutableList<Word>) { //由于外面只会传入总体数据，因此主构造函数中筛一遍，这里还要筛一遍
+        if(likeOrNot == false) {
+            words = newWords // 没有收藏，直接赋值
+        }
+        else newWords.filterTo(words) { it.like == true }
+        notifyDataSetChanged()
+    }
+
+    /*wordDeleteBtn.setOnClickListener {
                 AlertDialog.Builder(context).apply {
                     setMessage("删除这个单词？")
                     setCancelable(true)
@@ -74,35 +100,7 @@ class WordAdapter(activity: WordActivity, word: List<Word>) :
                 intent.putExtra("translate", word.translate)
                 context.setResultLauncher.launch(intent)
                 //context.startActivityForResult(intent, 1)
-            }
-            //不用离开本页面就直接更新
-            //需要离开本页面就在activity中recreate
-        }
-        return holder
-    }
-
-    override fun onBindViewHolder(
-        holder: ViewHolder,
-        position: Int
-    ) {
-        val word = words[position]
-        holder.apply {
-            wordText.text = word.word
-            translateText.text = word.translate
-            if(word.like == true) {
-                likeBtn.background = ContextCompat.getDrawable(context, R.drawable.liked)
-            }
-            else likeBtn.background = ContextCompat.getDrawable(context, R.drawable.like)
-        }
-    }
-
-    override fun getItemCount() = words.size
-
-    fun submitList(newWords: MutableList<Word>) { //由于外面只会传入总体数据，因此主构造函数中筛一遍，这里还要筛一遍
-        words = if(viewModel.likeOrNot == false) newWords
-        else newWords.filter { it.like == true }
-        notifyDataSetChanged()
-    }
+            }*/
 
 }
 

@@ -15,13 +15,14 @@ class BookDialogActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_book_dialog)
-        val bookName = intent.getStringExtra("book_name")
-        val bookId = intent.getLongExtra("book_id", 0)
-        val position = intent.getIntExtra("position", -1)
+        val bookName = intent.getStringExtra("book_name") ?: ""
+        val bookId = intent.getLongExtra("book_id", -1L) // 默认为-1
         val bookEdit = findViewById<EditText>(R.id.bookEdit)
         val cancel = findViewById<Button>(R.id.cancel)
         val finish = findViewById<Button>(R.id.finish)
-        bookEdit.setText(bookName)
+        if(bookName.isNotEmpty()) { // 只有非空才需要设置，如果是新建，自然不会有名字
+            bookEdit.setText(bookName)
+        }
         cancel.setOnClickListener {
             finish() //直接退出
         }
@@ -29,8 +30,8 @@ class BookDialogActivity : AppCompatActivity() {
             val bookName = bookEdit.text.toString().trim()
             val intent = Intent()
             intent.putExtra("book_name", bookName)
-            intent.putExtra("book_id", bookId)
-            intent.putExtra("position", position)
+            if(bookId != -1L) intent.putExtra("book_id", bookId)
+            // 只有在读取到bookId，即是修改而不是新增时，才需要放入返回
             setResult(RESULT_OK, intent)
             finish()
         }

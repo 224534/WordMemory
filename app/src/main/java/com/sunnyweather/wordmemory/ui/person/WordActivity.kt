@@ -1,36 +1,34 @@
 package com.sunnyweather.wordmemory.ui.person
 
-import android.annotation.SuppressLint
-import android.app.ComponentCaller
-import android.content.BroadcastReceiver
-import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
-import android.os.Build
 import android.os.Bundle
 import android.view.MenuItem
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
-import android.widget.Toolbar
-import android.window.OnBackInvokedDispatcher
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultLauncher
-import androidx.annotation.RequiresApi
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.sunnyweather.wordmemory.R
 import com.sunnyweather.wordmemory.getResultLauncher
+import com.sunnyweather.wordmemory.logic.Repository
 import com.sunnyweather.wordmemory.logic.model.Word
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.math.max
 
 class WordActivity : AppCompatActivity() {
 
     var bookId = -1L
     val viewModel by lazy {
-        ViewModelProvider(this, WordViewModelFactory(bookId)).get(WordViewModel::class.java)
+        ViewModelProvider(this, WordViewModelFactory(bookId))[WordViewModel::class.java]
     }
 
     lateinit var setResultLauncher: ActivityResultLauncher<Intent>
@@ -51,13 +49,15 @@ class WordActivity : AppCompatActivity() {
         bookId = intent.getLongExtra("book_id", 0)
         if(viewModel.isInitialized == false) { //表示mainActivity是新建的，需要加载一些内容
             viewModel.likeOrNot = intent.getBooleanExtra("like_or_not", false)
-            viewModel.book.value!!.name = intent.getStringExtra("book_name") ?: ""
+            viewModel.bookName = intent.getStringExtra("book_name") ?: ""
+            viewModel.loadWords()
+            viewModel.loadPrimaryKey()
             viewModel.isInitialized = true
         }
 
         setSupportActionBar(toolBar)
         supportActionBar?.let {
-            it.title = viewModel.book.value!!.name
+            it.title = viewModel.bookName
             it.setDisplayHomeAsUpEnabled(true)
         }
         val resourceId1 = resources.getIdentifier("status_bar_height", "dimen", "android")
@@ -73,10 +73,17 @@ class WordActivity : AppCompatActivity() {
 
         val layoutManager = LinearLayoutManager(this)
         recyclerView.layoutManager = layoutManager
-        //val adapter = if(viewModel.likeOrNot == false) WordAdapter(this, viewModel.getWords())
-        //            else WordAdapter(this, viewModel.getWords().filter { it.like == true })
-        val adapter = WordAdapter(this, viewModel.getWords()) //改成内部筛了
+        val adapter = WordAdapter(
+            likeOrNot = viewModel.likeOrNot,
+            onDeleteClick = { wordId -> onDeleteClick(wordId)},
+            onLikeClick = { word -> onLikeClick(word)},
+            onSetClick = { word -> onSetClick(word)}
+        )
         recyclerView.adapter = adapter
+
+        viewModel.wordsList.observe(this) { value ->
+            adapter.updateWords(value)
+        }
 
         setResultLauncher = getResultLauncher { data ->
             val word = data.getStringExtra("word")
@@ -84,19 +91,21 @@ class WordActivity : AppCompatActivity() {
             val like = data.getBooleanExtra("like", false)
             val id = data.getLongExtra("id", -1L)
             if(word != null && translate != null && id != -1L) {
-                viewModel.updateWord(Word(word, translate, like), id)
-                //recreate()
+                val newWord = Word(word, translate, like)
+                newWord.id = id
+                viewModel.updateWord(newWord)
             }
         }
+
         val addResultLauncher = getResultLauncher { data ->
             val word = data.getStringExtra("word")
             val translate = data.getStringExtra("translate")
             val like = data.getBooleanExtra("like_or_not", false)
             if(word != null && translate != null) {
                 viewModel.insertWord(Word(word, translate, like))
-                //recreate()
             }
         }
+
         val batchImportResultLauncher = getResultLauncher { data ->
             val input = data.getStringExtra("import_text")
             val deleteAll = data.getBooleanExtra("delete_all", false)
@@ -119,11 +128,12 @@ class WordActivity : AppCompatActivity() {
                         //记得去掉空白符
                     }
                 }
+                viewModel.saveWords(WordViewModel.IMMI_SAVE) // 修改数量多，立即保存
             }
         }
         addWord.setOnClickListener {
-            val intent = Intent(this, NewWordActivity::class.java)
-            intent.putExtra("like_or_not", viewModel.likeOrNot)
+            val intent = Intent(this, WordDialogActivity::class.java)
+            intent.putExtra("like", viewModel.likeOrNot)
             addResultLauncher.launch(intent)
             //startActivityForResult(intent, 2)
         }
@@ -145,18 +155,42 @@ class WordActivity : AppCompatActivity() {
 
         searchBtn.setOnClickListener {
             val search = searchEdit.text.toString()
-            val searchResult = if(search.isNotEmpty()) {
-                viewModel.getWords().filter  {
+            var searchResult = mutableListOf<Word>()
+            if(search.isNotEmpty()) {
+                viewModel.getWords().filterTo(searchResult)  {
                     it.word.contains(search, ignoreCase = true) || it.translate.contains(search, ignoreCase = true)
-                }.toMutableList()
+                }
+                adapter.updateWords(searchResult)
             }
-            else viewModel.getWords()
-            adapter.submitList(searchResult)
+            else viewModel.refresh()
         }
 
-        viewModel.book.observe(this) { value ->
-            adapter.submitList(value.words)
+    }
+
+    fun onDeleteClick(wordId: Long) {
+        AlertDialog.Builder(this).apply {
+            setMessage("删除这个单词？")
+            setCancelable(true)
+            setPositiveButton("确定") { dialog, which ->
+                viewModel.deleteWord(wordId)
+            }
+            setNegativeButton("取消") { dialog, which -> }
+            show()
         }
+    }
+
+    fun onLikeClick(word: Word) {
+        word.like = word.like xor true // 状态取反
+        viewModel.updateWord(word)
+    }
+
+    fun onSetClick(word: Word) {
+        val intent = Intent(this, WordDialogActivity::class.java)
+        intent.putExtra("id", word.id)
+        intent.putExtra("word", word.word)
+        intent.putExtra("like", word.like)
+        intent.putExtra("translate", word.translate)
+        setResultLauncher.launch(intent)
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
@@ -166,6 +200,17 @@ class WordActivity : AppCompatActivity() {
             }
         }
         return true
+    }
+
+    override fun onPause() {
+        super.onPause()
+        viewModel.saveWords(WordViewModel.PAUSE)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        viewModel.saveWords(WordViewModel.STOP)
+        viewModel.savePrimaryKey()
     }
 
     /*override fun onActivityResult(

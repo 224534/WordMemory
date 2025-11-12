@@ -94,13 +94,17 @@ class BookActivity : AppCompatActivity() {
                 viewModel.updateBookNameById(bookId, bookName)
             }
         }
+
         val addResultLauncher = getResultLauncher { data ->
             //recreate()
-            viewModel.refresh()
+            val name = data.getStringExtra("book_name") ?: ""
+            if(name.isNotEmpty()) {
+                viewModel.insertBookItem(name)
+            }
         }
         addBook.setOnClickListener {
             if(viewModel.likeOrNot == false) {
-                val intent = Intent(this, NewBookActivity::class.java)
+                val intent = Intent(this, BookDialogActivity::class.java)
                 addResultLauncher.launch(intent)
                 //startActivityForResult(intent, 2)
                 //startActivity(intent)
@@ -112,8 +116,9 @@ class BookActivity : AppCompatActivity() {
 
         searchBtn.setOnClickListener {
             val search = searchEdit.text.toString().trim()
+            var searchResult = mutableListOf<WordPrefer>()
             if(search.isNotEmpty()) {
-                val searchResult = viewModel.books.value?.filter { it.name.contains(search, ignoreCase = true) } ?: listOf()
+                viewModel.books.value?.filterTo(searchResult) { it.name.contains(search, ignoreCase = true) }
                 // 为空则返回空列表
                 adapter.updateBooks(searchResult)
             }
@@ -155,8 +160,9 @@ class BookActivity : AppCompatActivity() {
     fun openBook(book: WordPrefer) {
         val intent = Intent(this, MainActivity::class.java)
         intent.putExtra("book_id", book.id)
+        intent.putExtra("book_name", book.name)
         intent.putExtra("like_or_not", viewModel.likeOrNot)
-        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK //清楚所有其他页面
+        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK //清除所有其他页面
         startActivity(intent)
         finish()
     }

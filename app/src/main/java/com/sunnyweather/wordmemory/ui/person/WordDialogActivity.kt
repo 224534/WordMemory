@@ -25,6 +25,7 @@ class WordDialogActivity : AppCompatActivity() {
         val id = intent.getLongExtra("id", -1L)
         wordEdit.setText(word)
         translateEdit.setText(translate)
+        // 如果是新增的，则这两个都为空，不会设置
         cancel.setOnClickListener {
             finish()
         }
@@ -35,7 +36,8 @@ class WordDialogActivity : AppCompatActivity() {
             intent.putExtra("word", word)
             intent.putExtra("like", like)
             intent.putExtra("translate", translate)
-            intent.putExtra("id", id)
+            if(id != -1L) intent.putExtra("id", id)
+            // 如果为-1，表示为新增的，不需要设置主键
             setResult(RESULT_OK, intent)
             finish()
         }

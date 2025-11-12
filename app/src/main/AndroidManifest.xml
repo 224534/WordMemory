@@ -16,14 +16,14 @@
         <activity
             android:name=".ui.person.ImportActivity"
             android:exported="false" />
-        <activity
+        <!--activity
             android:name=".ui.person.NewWordActivity"
             android:exported="false"
             android:theme="@style/MyDialogTheme" />
         <activity
             android:name=".ui.person.NewBookActivity"
             android:exported="false"
-            android:theme="@style/MyDialogTheme" />
+            android:theme="@style/MyDialogTheme" /-->
         <activity
             android:name=".ui.person.WordDialogActivity"
             android:exported="false"

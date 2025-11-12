@@ -8,7 +8,6 @@ import androidx.room.TypeConverters
 import com.sunnyweather.wordmemory.logic.model.WordPrefer
 
 @Database(version = 1, entities = [WordPrefer::class], exportSchema = false)
-@TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun booksNamesDao() : BooksNamesDao
@@ -23,7 +22,7 @@ abstract class AppDatabase : RoomDatabase() {
                 return it
             }
             return Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "app_database")
-                .addTypeConverter(Converters())
+                // 注意，修改后的WordPrefer已经没有list，不需要添加converters
                 .fallbackToDestructiveMigration()
                 .build().apply {
                     instance = this

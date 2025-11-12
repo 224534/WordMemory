@@ -10,14 +10,14 @@ import com.sunnyweather.wordmemory.logic.model.Word
 class Converters {
 
     @TypeConverter
-    fun fromWordList(words: List<Word>) : String {
+    fun fromWordList(words: MutableList<Word>) : String {
         return Gson().toJson(words)
     }
 
     @TypeConverter
-    fun toWordList(value: String) : List<Word> {
-        val type = object : TypeToken<List<Word>>() {}.type
-        return Gson().fromJson<List<Word>>(value, type)
+    fun toWordList(value: String) : MutableList<Word> {
+        val type = object : TypeToken<MutableList<Word>>() {}.type
+        return Gson().fromJson<MutableList<Word>>(value, type)
     }
 
 }
