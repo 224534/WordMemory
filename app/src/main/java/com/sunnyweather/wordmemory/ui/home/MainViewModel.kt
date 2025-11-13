@@ -33,18 +33,20 @@ class MainViewModel : ViewModel() {
     }
 
     suspend fun loadWordsList() {
-        withContext(Dispatchers.IO) {
-            words = Repository.getWordsListById(bookId).words
+        words = Repository.getWordsListById(bookId).words
+        // 数据库自动切换线程，无需设置
+        if(mode and MODE_LIKE != 0) {
+            words.retainAll { it.like == true }
         }
+        // 开启单词本的时候就应该保留收藏，设置展示单词的时候只需要实现随机
     }
 
     fun setWordsShow() {
-        if(mode and MODE_LIKE == 0) wordsShow = words // 直接复制一份
-        else words.filterTo(wordsShow) { it.like == true } // 收藏就筛选到展示列表
-
         if(mode and MODE_RANDOM != 0) { //需要实现随机
             wordsShow.shuffle() // 打乱自己
         }
+        else wordsShow = words.toMutableList()
+        // 否则应该回到原来的顺序
     }
 
     fun clearChangeable() {
@@ -54,6 +56,21 @@ class MainViewModel : ViewModel() {
             inputWords.replaceAll{""}
             tips.replaceAll{ Tip("", 0) }
         }
+    }
+
+    fun clearAll() {
+        // 重建activity，清除全部数据防止信息泄露
+        isInitialized = false
+        clearEdit = false
+        bookId = -1L
+        bookName = ""
+        title = ""
+        words.clear()
+        wordsShow.clear()
+        mode = 0
+        positionNow = 0
+        inputWords.clear()
+        tips.clear()
     }
 
 }

@@ -25,6 +25,8 @@ class WordViewModel(val bookId: Long) : ViewModel() {
     var isInitialized = false
     private var isUpdate = false
     private var isSetPrimaryKeyChange = false
+    var searchMessage = ""
+    // 用于保存搜索的关键词
 
     companion object {
         const val IMMI_SAVE = 0
@@ -38,33 +40,32 @@ class WordViewModel(val bookId: Long) : ViewModel() {
     private var _wordsList = MutableLiveData<MutableList<Word>>() //因为所有数据都是先改book的value然后上传数据库，因此value一定不会落后
     private var words = mutableListOf<Word>() // 缓存一份
 
-//    init {
-//        _book.value = Repository.getBookById(bookId)
-//        bookValue = _book.value!!
-//    }
-
     fun loadWords() {
         if(_wordsList.value == null) {
-            viewModelScope.launch(Dispatchers.IO) {
+            viewModelScope.launch {
                 words = Repository.getWordsListById(bookId).words
-                _wordsList.postValue(words)
+                _wordsList.value = words
             }
         }
     }
 
     fun loadPrimaryKey() {
+        // 打开IO线程加载
         viewModelScope.launch(Dispatchers.IO) {
             primaryKey = Repository.loadPrimaryKey()
+            calculatePrimaryKey()
             if(primaryKey == -1L) {
                 Log.d("WordViewModel", "主键发生错误，需要重新计算")
                 // 主键为-1表示无法正确加载，必须全部重新计算
                 primaryKey = calculatePrimaryKey()
+                // 注意，此处已经在IO线程中
             }
         }
     }
 
-    fun getWords() = words
-    // 所有wordsList的改变都要通过words，因此直接返回words即可
+    fun getWords() = words.toMutableList()
+    // 所有wordsList的改变都要通过words，因此直接返回words的复制品即可
+    // 不能直接返回，否则又会联动改变
 
     fun deleteWord(id: Long) {
         words.removeIf { it.id == id }
@@ -129,6 +130,12 @@ class WordViewModel(val bookId: Long) : ViewModel() {
         }
     }
 
+    fun setSearchMsg(search: String) {
+        // 用于设置搜索的信息，并且刷新
+        searchMessage = search
+        refresh()
+    }
+
     fun refresh() {
         // 刷新自己
         _wordsList.value = _wordsList.value
@@ -136,18 +143,60 @@ class WordViewModel(val bookId: Long) : ViewModel() {
 
     suspend fun calculatePrimaryKey() : Long {
         // 无法从数据库读取正确的主键，只能强行计算
-        var primaryKey = 0L
-        return withContext(Dispatchers.IO) {
-            val wordsLists = Repository.getAllWordsList()
-            withContext(Dispatchers.Default) {
-                for(wordsList in wordsLists) {
-                    val maxId = wordsList.words.maxOfOrNull { it.id } ?: -1L
-                    primaryKey = max(primaryKey, maxId)
-                }
+        // 在打开前已经在IO线程中，不需要切换
+        val wordsLists = Repository.getAllWordsList()
+        val maxId = withContext(Dispatchers.Default) {
+            // 先将所有列表展平成一个，然后选择最大值
+            wordsLists.flatMap { it.words }.maxOfOrNull { it.id } ?: -1L
+        }
+        val primaryKey = max(maxId, 1L)
+        Repository.savePrimaryKey(primaryKey)
+        return primaryKey
+    }
+
+    /*fun testTime() {
+        val testTime = 10
+        viewModelScope.launch(Dispatchers.IO) {
+            var timeSum = 0L
+            repeat(testTime) {
+                timeSum += calculatePrimaryKeyTimeTest()
             }
-            Repository.savePrimaryKey(primaryKey)
-            primaryKey
+            Log.d("TimeTest", "平均用时${timeSum / testTime}")
         }
     }
+
+    suspend fun calculatePrimaryKeyTimeTest(): Long {
+        val wordsLists = createTestData(20000)
+        val batteryManager = MyApplication.context.getSystemService(BatteryManager::class.java)
+        val start = batteryManager.getLongProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER)
+
+        val time = measureTimeMillis {
+//            val maxId = withContext(Dispatchers.Default) {
+//                // 先将所有列表展平成一个，然后选择最大值
+//                wordsLists.flatMap { it.words }.maxOfOrNull { it.id } ?: -1L
+//            }
+            val maxId = wordsLists.flatMap { it.words }.maxOfOrNull { it.id } ?: -1L
+            val primaryKey = max(maxId, 1L)
+            Repository.savePrimaryKey(primaryKey)
+        }
+
+        val end = batteryManager.getLongProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER)
+        val consumption = start - end // 微安时(μAh)
+        Log.d("TimeTest", "运行时间为$time，消耗电量${consumption}μAh")
+        return time
+    }
+
+    fun createTestData(testSize: Int): List<WordsList> {
+        val testList = mutableListOf<WordsList>()
+        val testWordList = mutableListOf<Word>()
+        repeat(testSize / 50) { // 假设一个单词本有50个单词
+            for(i in 1 .. 50) {
+                testWordList.add(Word("", "", false, i.toLong()))
+                // 构造的id为i自增
+            }
+            testList.add(WordsList(1L, testWordList))
+        }
+        return testList
+    }*/
 
 }

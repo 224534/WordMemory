@@ -4,14 +4,13 @@ import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
-import androidx.room.Update
-import com.sunnyweather.wordmemory.logic.model.WordPrefer
+import com.sunnyweather.wordmemory.logic.model.Book
 
 @Dao
 interface BooksNamesDao {
 
     @Insert
-    suspend fun insertBook(book: WordPrefer) : Long
+    suspend fun insertBook(book: Book) : Long
 
 //    @Update
 //    suspend fun updateBook(book: WordPrefer)
@@ -20,12 +19,15 @@ interface BooksNamesDao {
     suspend fun updateBookNameById(bookId: Long, name: String)
 
     @Delete
-    suspend fun deleteBook(book: WordPrefer)
+    suspend fun deleteBook(book: Book)
 
     @Query("select * from booksNames")
-    suspend fun loadAllBooks() : MutableList<WordPrefer>
+    suspend fun loadAllBooks() : MutableList<Book>
 
-    @Query("select * from booksNames where id == :bookId")
-    suspend fun loadBookById(bookId : Long) : WordPrefer
+    @Query("select * from booksNames where id = :bookId")
+    suspend fun loadBookById(bookId : Long) : Book
+
+    @Query("select exists(select 1 from booksNames where id = :bookId)")
+    suspend fun checkBookExist(bookId: Long): Boolean
 
 }

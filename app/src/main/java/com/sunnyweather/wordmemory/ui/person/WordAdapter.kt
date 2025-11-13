@@ -1,17 +1,12 @@
 package com.sunnyweather.wordmemory.ui.person
 
-import android.content.Intent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
-import android.widget.ImageView
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
-import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.sunnyweather.wordmemory.R
-import com.sunnyweather.wordmemory.getResultLauncher
 import com.sunnyweather.wordmemory.logic.model.Word
 
 class WordAdapter(
@@ -61,11 +56,14 @@ class WordAdapter(
 
     override fun getItemCount() = words.size
 
-    fun updateWords(newWords: MutableList<Word>) { //由于外面只会传入总体数据，因此主构造函数中筛一遍，这里还要筛一遍
-        if(likeOrNot == false) {
-            words = newWords // 没有收藏，直接赋值
+    fun updateWords(newWords: MutableList<Word>, searchMessage: String) { //由于外面只会传入总体数据，因此主构造函数中筛一遍，这里还要筛一遍
+        words = if(likeOrNot == false) newWords // 没有收藏，直接赋值
+                else newWords.filter { it.like == true }.toMutableList()
+        if(searchMessage.isNotEmpty()) {
+            words.retainAll { // 如果搜索非空，表示有搜索值，只保留搜索到的部分
+                it.word.contains(searchMessage, ignoreCase = true) || it.translate.contains(searchMessage, ignoreCase = true)
+            }
         }
-        else newWords.filterTo(words) { it.like == true }
         notifyDataSetChanged()
     }
 

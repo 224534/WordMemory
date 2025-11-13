@@ -11,7 +11,15 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.os.registerForAllProfilingResults
 
-fun String.makeToast(duration: Int = Toast.LENGTH_SHORT) {
+fun String.makeToast(duration: Int = Toast.LENGTH_SHORT, tag: Int) {
+    // 传入tag，方便管理
+    // 如果tag为0，表示不用管理
+    // 为防止忘记输入，不设置默认值
+    if((tag != 0) && (System.currentTimeMillis() - MyApplication.lastToastTimeList[tag] <= 2000)) return
+    // 2秒之内只显示1次
+
+    MyApplication.lastToastTimeList[tag] = System.currentTimeMillis() // 更新显示时间
+    // 即使是0也没关系，反正不会检查0
     Toast.makeText(MyApplication.context, this, duration).show()
 }
 

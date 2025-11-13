@@ -11,18 +11,11 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.sunnyweather.wordmemory.R
 import com.sunnyweather.wordmemory.getResultLauncher
-import com.sunnyweather.wordmemory.logic.Repository
 import com.sunnyweather.wordmemory.logic.model.Word
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlin.math.max
 
 class WordActivity : AppCompatActivity() {
 
@@ -82,7 +75,7 @@ class WordActivity : AppCompatActivity() {
         recyclerView.adapter = adapter
 
         viewModel.wordsList.observe(this) { value ->
-            adapter.updateWords(value)
+            adapter.updateWords(value, viewModel.searchMessage)
         }
 
         setResultLauncher = getResultLauncher { data ->
@@ -91,9 +84,8 @@ class WordActivity : AppCompatActivity() {
             val like = data.getBooleanExtra("like", false)
             val id = data.getLongExtra("id", -1L)
             if(word != null && translate != null && id != -1L) {
-                val newWord = Word(word, translate, like)
-                newWord.id = id
-                viewModel.updateWord(newWord)
+                viewModel.updateWord(Word(word, translate, like, id))
+                // 这里需要id
             }
         }
 
@@ -103,6 +95,7 @@ class WordActivity : AppCompatActivity() {
             val like = data.getBooleanExtra("like_or_not", false)
             if(word != null && translate != null) {
                 viewModel.insertWord(Word(word, translate, like))
+                // 这里需要在viewModel中计算id，因此不用赋值
             }
         }
 
@@ -155,14 +148,7 @@ class WordActivity : AppCompatActivity() {
 
         searchBtn.setOnClickListener {
             val search = searchEdit.text.toString()
-            var searchResult = mutableListOf<Word>()
-            if(search.isNotEmpty()) {
-                viewModel.getWords().filterTo(searchResult)  {
-                    it.word.contains(search, ignoreCase = true) || it.translate.contains(search, ignoreCase = true)
-                }
-                adapter.updateWords(searchResult)
-            }
-            else viewModel.refresh()
+            viewModel.setSearchMsg(search)
         }
 
     }

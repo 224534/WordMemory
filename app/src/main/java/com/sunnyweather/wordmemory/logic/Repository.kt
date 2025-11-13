@@ -1,17 +1,12 @@
 package com.sunnyweather.wordmemory.logic
 
-import android.annotation.SuppressLint
-import android.content.Context.MODE_PRIVATE
 import android.util.Log
+import androidx.core.content.edit
 import com.sunnyweather.wordmemory.MyApplication
 import com.sunnyweather.wordmemory.logic.dao.AppDatabase
 import com.sunnyweather.wordmemory.logic.dao.WordsListDatabase
-import com.sunnyweather.wordmemory.logic.model.Word
-import com.sunnyweather.wordmemory.logic.model.WordPrefer
+import com.sunnyweather.wordmemory.logic.model.Book
 import com.sunnyweather.wordmemory.logic.model.WordsList
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
-import androidx.core.content.edit
 
 object Repository {
 
@@ -24,81 +19,30 @@ object Repository {
         MyApplication.sharedPreferences
     }
 
-    suspend fun getBooksNames(): MutableList<WordPrefer> {
-//        synchronized(Any()) {
-//            return runBlocking(Dispatchers.IO) {
-//                booksNamesDao.loadAllBooks()
-//            }
-//        }
+    suspend fun getBooksNames(): MutableList<Book> {
         return booksNamesDao.loadAllBooks()
     }
 
     suspend fun insertBookItem(bookName: String) {
-//        synchronized(Any()) {
-//            return runBlocking(Dispatchers.IO) {
-//                booksNamesDao.insertBook(WordPrefer(bookName))
-//            }
-//        }
-        /*thread {
-            wordsDao.insertWords(WordPrefer(bookName, mutableListOf()))
-        }*/
-        val bookId = booksNamesDao.insertBook(WordPrefer(bookName))
+        val bookId = booksNamesDao.insertBook(Book(bookName))
         wordsListDao.insertWordsList(WordsList(bookId, mutableListOf()))
         // 获取单词本id，用于新建wordsList
 
     }
     //新建时什么都没有，直接传入名字即可
 
-//    suspend fun updateBookItem(book: WordPrefer) {
-//        synchronized(Any()) {
-//            return runBlocking(Dispatchers.IO) {
-//                for(word in book.words) { //只有储存的数据
-//                    if(word.id == -1L) { //并且还没有键值
-//                        word.id = MyApplication.primaryKey + 1 //才需要键值
-//                        MyApplication.primaryKey++
-//                    }
-//                }
-//                booksNamesDao.updateBook(book)
-//            }
-//        }
-        /*thread {
-            for(word in book.words) { //只有储存的数据
-                if(word.id == -1L) { //并且还没有键值
-                    word.id = MyApplication.primaryKey + 1 //才需要键值
-                    MyApplication.primaryKey++
-                }
-            }
-            wordsDao.updateWords(book)
-        }*/
-//        booksNamesDao.updateBook(book)
-        // 一般就是更新名字
-//    }
-
     suspend fun updateBookNameById(bookId: Long, name: String) {
         booksNamesDao.updateBookNameById(bookId, name)
     }
 
-    suspend fun deleteBookItem(book: WordPrefer) {
-//        synchronized(Any()) {
-//            return runBlocking(Dispatchers.IO) {
-//                booksNamesDao.deleteBook(book)
-//            }
-//        }
-        /*thread {
-            wordsDao.deleteWords(book)
-        }*/
+    suspend fun checkBookExist(bookId: Long): Boolean {
+        return booksNamesDao.checkBookExist(bookId)
+    }
+
+    suspend fun deleteBookItem(book: Book) {
         wordsListDao.deleteWordsListById(book.id)
         // 为防止数据泄露，先删除单词本里的单词
         booksNamesDao.deleteBook(book)
-    }
-
-    suspend fun getBookById(bookId: Long) : WordPrefer {
-//        synchronized(Any()) {
-//            return runBlocking(Dispatchers.IO) {
-//                booksNamesDao.loadBookById(bookId)
-//            }
-//        }
-        return booksNamesDao.loadBookById(bookId)
     }
 
     suspend fun getAllWordsList(): List<WordsList> {

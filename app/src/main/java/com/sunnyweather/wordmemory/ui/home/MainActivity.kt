@@ -23,10 +23,12 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.google.android.material.navigation.NavigationView
+import com.sunnyweather.wordmemory.MyApplication
 import com.sunnyweather.wordmemory.R
 import com.sunnyweather.wordmemory.getBitmapFromUri
 import com.sunnyweather.wordmemory.getResultLauncher
 import com.sunnyweather.wordmemory.logic.ImageStoreManager
+import com.sunnyweather.wordmemory.logic.Repository
 import com.sunnyweather.wordmemory.makeToast
 import com.sunnyweather.wordmemory.ui.person.BookActivity
 import kotlinx.coroutines.Dispatchers
@@ -40,8 +42,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
-        const val MODE_MEMORY = 1 // 0表示默写，1表示背诵
-        const val MODE_RANDOM = 2 // 0表示随机，1表示顺序
+        const val MODE_MEMORY = 1 // 0表示背诵，1表示默写
+        const val MODE_RANDOM = 2 // 0表示顺序，1表示随机
         const val MODE_LIKE = 4 // 0表示非收藏，1表示收藏
     }
     //使用二进制数码表示模式状态
@@ -128,7 +130,10 @@ class MainActivity : AppCompatActivity() {
                     // 注意，此时这里已经改成挂起函数，可以保证顺序执行
                     viewModel.isInitialized = true
                     // 加载完数据后在设置成已初始化
+
                     if(viewModel.words.isNotEmpty()) {
+                        viewModel.setWordsShow()
+                        // 先设置待展示的单词
                         setMainText()
                         last.visibility = View.VISIBLE
                         next.visibility = View.VISIBLE
@@ -197,14 +202,24 @@ class MainActivity : AppCompatActivity() {
     }
 
     // 重新设置展示单词本，表示切换模式
-    fun reSetWordsShow() {
+    fun reSetWordsShow(resetMode: Int) {
         setTitle()
+        if(resetMode == MODE_RANDOM) {
+            // 只有当改变是否随机时，才需要重新设置展示单词表
+            viewModel.setWordsShow()
+        }
         setMainText()
         // 只有这两个操作内的变量受到模式影响，其他例如words，bookName等不会受到模式影响
     }
 
-    // 设置真正显示的总单词列表，模式信息，以及相关的一系列按钮操作，并设置第一个显示的单词
+    // 设置真正显示的模式信息，以及相关的一系列按钮操作，并设置第一个显示的单词
+    // 展示的单词列表在调用这个之前就应该设置好
     fun setMainText() {
+        if(viewModel.wordsShow.isEmpty()) {
+            // 展示前的检查
+            return
+        }
+
         val wordEdit = findViewById<EditText>(R.id.wordEdit)
         val wordTips = findViewById<TextView>(R.id.wordTips)
         val last = findViewById<Button>(R.id.last)
@@ -219,7 +234,6 @@ class MainActivity : AppCompatActivity() {
         val placeSwitcher = findViewById<ViewSwitcher>(R.id.placeSwitcher)
 
         setModeText()
-        viewModel.setWordsShow()
         setItemText(viewModel.positionNow)
         listSize.text = "${viewModel.wordsShow.size}"
 
@@ -242,7 +256,7 @@ class MainActivity : AppCompatActivity() {
 
         last.setOnClickListener {
             if(viewModel.positionNow == 0) { //已经是第一个
-                "没有上一个了".makeToast()
+                "没有上一个了".makeToast(tag = MyApplication.NO_LAST_TAG)
             }
             else {
                 viewModel.positionNow--
@@ -253,7 +267,7 @@ class MainActivity : AppCompatActivity() {
 
         next.setOnClickListener {
             if(viewModel.positionNow == viewModel.wordsShow.size - 1) { //已经是最后一个
-                "没有下一个了".makeToast()
+                "没有下一个了".makeToast(tag = MyApplication.NO_NEXT_TAG)
             }
             else {
                 viewModel.positionNow++
@@ -293,11 +307,11 @@ class MainActivity : AppCompatActivity() {
                     setItemText(viewModel.positionNow)
                 }
                 else {
-                    "请输入正确的位置".makeToast()
+                    "请输入正确的位置".makeToast(tag = MyApplication.INPUT_RIGHT_PLACE_TAG)
                 }
             }
             else {
-                "请输入正确的位置".makeToast()
+                "请输入正确的位置".makeToast(tag = MyApplication.INPUT_RIGHT_PLACE_TAG)
             }
         }
     }
@@ -371,6 +385,21 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        if(viewModel.bookId != -1L) { // 只有在已经打开的时候才会判定
+            lifecycleScope.launch {
+                val isExist = Repository.checkBookExist(viewModel.bookId)
+                if(isExist == false) {
+                    viewModel.clearAll()
+                    // 防止内存泄露，清除全部信息
+                    intent.removeExtra("book_id")
+                    recreate()
+                }
+            }
+        }
+    }
+
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(R.menu.main_menu, menu)
         if(menu != null) {
@@ -403,7 +432,10 @@ class MainActivity : AppCompatActivity() {
                     viewModel.mode = viewModel.mode xor MODE_MEMORY
                     viewModel.clearChangeable()
                     viewModel.clearEdit = true
-                    reSetWordsShow()
+
+                    invalidateOptionsMenu()
+                    // 刷新菜单显示
+                    reSetWordsShow(MODE_MEMORY)
                 }
             }
             R.id.randomOrNot -> { //切换是否随机
@@ -412,7 +444,10 @@ class MainActivity : AppCompatActivity() {
                     viewModel.mode = viewModel.mode xor MODE_RANDOM
                     viewModel.clearChangeable()
                     viewModel.clearEdit = true
-                    reSetWordsShow()
+
+                    invalidateOptionsMenu()
+                    // 刷新菜单显示
+                    reSetWordsShow(MODE_RANDOM)
                 }
             }
         }

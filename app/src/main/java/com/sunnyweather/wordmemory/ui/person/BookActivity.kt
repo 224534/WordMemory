@@ -1,13 +1,11 @@
 package com.sunnyweather.wordmemory.ui.person
 
-import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.MenuItem
 import android.widget.Button
 import android.widget.EditText
-import android.widget.FrameLayout
 import android.widget.ImageView
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultLauncher
@@ -15,14 +13,13 @@ import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
-import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.floatingactionbutton.FloatingActionButton
+import com.sunnyweather.wordmemory.MyApplication
 import com.sunnyweather.wordmemory.R
 import com.sunnyweather.wordmemory.getResultLauncher
-import com.sunnyweather.wordmemory.logic.model.WordPrefer
+import com.sunnyweather.wordmemory.logic.model.Book
 import com.sunnyweather.wordmemory.makeToast
 import com.sunnyweather.wordmemory.ui.home.MainActivity
 
@@ -65,7 +62,7 @@ class BookActivity : AppCompatActivity() {
             viewModel.isInitialized = true
         }
         viewModel.books.observe(this) { books ->
-            adapter.updateBooks(books)
+            adapter.updateBooks(books, viewModel.searchMessage)
         }
 
         setSupportActionBar(toolBar)
@@ -110,20 +107,13 @@ class BookActivity : AppCompatActivity() {
                 //startActivity(intent)
             }
             else {
-                "请前往单词本添加".makeToast()
+                "请前往单词本添加".makeToast(tag = MyApplication.TO_BOOK_ADD_TAG)
             }
         }
 
         searchBtn.setOnClickListener {
             val search = searchEdit.text.toString().trim()
-            var searchResult = mutableListOf<WordPrefer>()
-            if(search.isNotEmpty()) {
-                viewModel.books.value?.filterTo(searchResult) { it.name.contains(search, ignoreCase = true) }
-                // 为空则返回空列表
-                adapter.updateBooks(searchResult)
-            }
-            else viewModel.refresh()
-            // 如果没有搜索值，则直接刷新即可，表示显示全部
+            viewModel.setSearchMsg(search)
         }
 
     }
@@ -137,7 +127,7 @@ class BookActivity : AppCompatActivity() {
         return true
     }
 
-    fun deleteBook(book: WordPrefer) {
+    fun deleteBook(book: Book) {
         AlertDialog.Builder(this).apply {
             setMessage("删除这个文件？")
             setCancelable(true)
@@ -149,7 +139,7 @@ class BookActivity : AppCompatActivity() {
         }
     }
 
-    fun setBook(book: WordPrefer) {
+    fun setBook(book: Book) {
         val intent = Intent(this, BookDialogActivity::class.java)
         intent.putExtra("book_name", book.name)
         intent.putExtra("book_id", book.id)
@@ -157,7 +147,7 @@ class BookActivity : AppCompatActivity() {
         //更改数据在onResult部分
     }
 
-    fun openBook(book: WordPrefer) {
+    fun openBook(book: Book) {
         val intent = Intent(this, MainActivity::class.java)
         intent.putExtra("book_id", book.id)
         intent.putExtra("book_name", book.name)
@@ -167,7 +157,7 @@ class BookActivity : AppCompatActivity() {
         finish()
     }
 
-    fun openItem(book: WordPrefer) {
+    fun openItem(book: Book) {
         val intent = Intent(this, WordActivity::class.java)
         intent.putExtra("book_id", book.id)
         intent.putExtra("book_name", book.name)

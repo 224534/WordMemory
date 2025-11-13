@@ -43,7 +43,7 @@
                     android:layout_centerVertical="true"
                     android:layout_marginEnd="10dp"
                     android:textColor="@color/colorButtonText"
-                    android:text="添加"/>
+                    android:text="添加单词本"/>
 
             </RelativeLayout>
 
