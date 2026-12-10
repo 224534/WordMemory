@@ -102,21 +102,22 @@ class WordActivity : AppCompatActivity() {
         val batchImportResultLauncher = getResultLauncher { data ->
             val input = data.getStringExtra("import_text")
             val deleteAll = data.getBooleanExtra("delete_all", false)
-            if(deleteAll == true) {
+            if(deleteAll) {
                 viewModel.deleteAllWords() //删除原来全部数据
             }
             if(input != null) {
-                if(input.length >= 6 && input.substring(0..5) == "114514") { //先读中文
+                // 按中文冒号分割
+                if(input.length >= 6 && input.substring(0..5) == "114514") { //先读单词
                     val inputFinal = input.substring(6) //剪掉前面6个
                     val inputList = inputFinal.lines()
                     for (i in 0 until inputList.size step 2) {
-                        viewModel.insertWord(Word(inputList[i+1].trim(), inputList[i].trim(), viewModel.likeOrNot))
+                        viewModel.insertWord(Word(inputList[i].trim(), inputList[i+1].trim(), viewModel.likeOrNot))
                     }
                 }
-                else { //先读单词
+                else { //先读中文
                     val inputList = input.lines() //前面已经保证行数一定为偶数
                     for(i in 0 until inputList.size step 2) {
-                        viewModel.insertWord(Word(inputList[i].trim(), inputList[i+1].trim(), viewModel.likeOrNot))
+                        viewModel.insertWord(Word(inputList[i+1].trim(), inputList[i].trim(), viewModel.likeOrNot))
                         //奇数行为单词，偶数行为中文翻译，是否收藏与当前所处文件夹有关
                         //记得去掉空白符
                     }
@@ -133,13 +134,13 @@ class WordActivity : AppCompatActivity() {
 
         batchImport.setOnClickListener {
             val intent = Intent(this, ImportActivity::class.java)
-            val textNow = if(viewModel.likeOrNot == false) viewModel.getWords()
-                        else viewModel.getWords().filter { it.like == true }
+            val textNow = if(!viewModel.likeOrNot) viewModel.getWords()
+                        else viewModel.getWords().filter { it.like }
             val builder = StringBuilder()
             for (word in textNow) {
-                builder.append(word.word)
-                builder.append("\n")
                 builder.append(word.translate)
+                builder.append("\n")
+                builder.append(word.word)
                 builder.append("\n")
             }
             intent.putExtra("text_now", builder.toString())

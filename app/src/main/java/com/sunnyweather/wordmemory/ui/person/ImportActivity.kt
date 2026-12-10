@@ -51,7 +51,9 @@ class ImportActivity : AppCompatActivity() {
 
         finish.setOnClickListener {
             val input = importEdit.text.toString().trimEnd() //去除尾部空格换行
-            input.replace("\r\n", "\n").replace("\r", "\n")
+                .replace(Regex("[:：∶﹕]"), "\n")
+                .replace("\r\n", "\n")
+                .replace("\r", "\n")
             if(input.count{it == '\n' } % 2 == 0) { //去掉末尾换行后换行为偶数，说明总行数为奇数，输入格式错误
                 "输入格式错误，请检查输入格式".makeToast(tag = MyApplication.CHECK_FORMAT_TAG)
             }
