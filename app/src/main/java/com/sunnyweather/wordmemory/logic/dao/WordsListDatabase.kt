@@ -8,7 +8,7 @@ import androidx.room.TypeConverters
 import com.sunnyweather.wordmemory.logic.model.WordsList
 
 @Database(version = 1, entities = [WordsList::class], exportSchema = false)
-@TypeConverters(Converters::class)
+@TypeConverters(WordsListConverters::class)
 abstract class WordsListDatabase : RoomDatabase() {
 
     abstract fun wordsListDao() : WordsListDao
@@ -23,7 +23,7 @@ abstract class WordsListDatabase : RoomDatabase() {
                 return it
             }
             return Room.databaseBuilder(context.applicationContext, WordsListDatabase::class.java, "words_list_database")
-                .addTypeConverter(Converters())
+                .addTypeConverter(WordsListConverters())
                 .fallbackToDestructiveMigration()
                 .build().apply {
                     instance = this

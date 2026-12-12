@@ -12,22 +12,25 @@ object Repository {
 
     private val booksNamesDao = AppDatabase.getDatabase(MyApplication.context).booksNamesDao()
     private val wordsListDao = WordsListDatabase.getDatabase(MyApplication.context).wordsListDao()
-    private val PRIMARYKEY_KEY = "primary_key"
-    private val CHANGE_KEY = "change_key"
+    private const val PRIMARY_KEY = "primary_key"
+    private const val CHANGE_KEY = "change_key"
     private val sharePreference by lazy {
         // 从app中懒加载
         MyApplication.sharedPreferences
     }
 
-    suspend fun getBooksNames(): MutableList<Book> {
-        return booksNamesDao.loadAllBooks()
-    }
+    suspend fun getBook(id : Long) = booksNamesDao.loadBookById(id) // 获取目录项
 
-    suspend fun insertBookItem(bookName: String) {
-        val bookId = booksNamesDao.insertBook(Book(bookName))
-        wordsListDao.insertWordsList(WordsList(bookId, mutableListOf()))
-        // 获取单词本id，用于新建wordsList
+    suspend fun updateBookItem(book: Book) = booksNamesDao.updateBook(book)
 
+    suspend fun insertBookItem(bookName: String, isFile: Boolean) : Long {
+        val bookId = booksNamesDao.insertBook(Book(bookName, isFile))
+        if(isFile) {
+            // 获取单词本id，用于新建wordsList
+            // 只有文件项有单词表，目录项没有
+            wordsListDao.insertWordsList(WordsList(bookId, mutableListOf()))
+        }
+        return bookId
     }
     //新建时什么都没有，直接传入名字即可
 
@@ -35,14 +38,14 @@ object Repository {
         booksNamesDao.updateBookNameById(bookId, name)
     }
 
-    suspend fun checkBookExist(bookId: Long): Boolean {
+    suspend fun checkBookExist(bookId: Long): kotlin.Boolean {
         return booksNamesDao.checkBookExist(bookId)
     }
 
-    suspend fun deleteBookItem(book: Book) {
-        wordsListDao.deleteWordsListById(book.id)
+    suspend fun deleteBookItemById(bookId: Long) {
+        wordsListDao.deleteWordsListById(bookId)
         // 为防止数据泄露，先删除单词本里的单词
-        booksNamesDao.deleteBook(book)
+        booksNamesDao.deleteBookById(bookId)
     }
 
     suspend fun getAllWordsList(): List<WordsList> {
@@ -59,13 +62,13 @@ object Repository {
 
     fun loadPrimaryKey(): Long { // 加载主键并返回
         val isChange = sharePreference.getBoolean(CHANGE_KEY, true)
-        if(isChange == true) {
+        if(isChange) {
             Log.d("Repository", "变量发生错误")
             return -1L
         }
         // 已经改变过，只能重新计算
 
-        val primaryKey = sharePreference.getLong(PRIMARYKEY_KEY, -1L)
+        val primaryKey = sharePreference.getLong(PRIMARY_KEY, -1L)
         Log.d("Repository", "从数据库加载变量成功")
         return primaryKey
     }
@@ -78,7 +81,7 @@ object Repository {
 
     fun savePrimaryKey(primaryKey: Long) {
         sharePreference.edit {
-            putLong(PRIMARYKEY_KEY, primaryKey)
+            putLong(PRIMARY_KEY, primaryKey)
             putBoolean(CHANGE_KEY, false)
             //保存后就能认为没有改过
         }

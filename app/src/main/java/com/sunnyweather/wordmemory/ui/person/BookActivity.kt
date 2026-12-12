@@ -13,20 +13,36 @@ import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.sunnyweather.wordmemory.MyApplication
 import com.sunnyweather.wordmemory.R
 import com.sunnyweather.wordmemory.getResultLauncher
-import com.sunnyweather.wordmemory.logic.model.Book
+import com.sunnyweather.wordmemory.logic.model.File
 import com.sunnyweather.wordmemory.makeToast
 import com.sunnyweather.wordmemory.ui.home.MainActivity
 
 class BookActivity : AppCompatActivity() {
 
+    class BookViewmodelFactory(
+        private val bookId: Long,
+        private val name: String,
+        private val likeOrNot: Boolean,
+        ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            return BookViewModel(bookId, name, likeOrNot) as T
+        }
+    }
+
     val viewModel by lazy {
-        ViewModelProvider(this).get(BookViewModel::class.java)
+        val bookId = intent.getLongExtra("book_id", -1)
+        // 这个值必须传入，否则就要报错
+        val name = intent.getStringExtra("book_name") ?: ""
+        val likeOrNot = intent.getBooleanExtra("like_or_not", false)
+        ViewModelProvider(this, BookViewmodelFactory(bookId, name, likeOrNot))[BookViewModel::class.java]
     }
 
     lateinit var adapter: BookAdapter
@@ -49,26 +65,25 @@ class BookActivity : AppCompatActivity() {
         val layoutManager = LinearLayoutManager(this)
         recyclerView.layoutManager = layoutManager
         adapter = BookAdapter(
-            onDeleteClick = { book -> deleteBook(book) },
+            onDeleteClick = { bookId -> deleteBook(bookId) },
             onSetClick = { book -> setBook(book) },
             onOpenClick = { book -> openBook(book) },
-            onItemClick = { book -> openItem(book) }
+            onItemClick = { book -> openItem(book) },
         )
         recyclerView.adapter = adapter
 
-        if(viewModel.isInitialized == false) {
-            viewModel.likeOrNot = intent.getBooleanExtra("like_or_not", false)
+        if(!viewModel.isInitialized) {
             viewModel.loadBooks() // 加载数据源
             viewModel.isInitialized = true
         }
         viewModel.books.observe(this) { books ->
-            adapter.updateBooks(books, viewModel.searchMessage)
+            adapter.updateBooks(books.filesList, viewModel.searchMessage)
         }
 
         setSupportActionBar(toolBar)
         supportActionBar?.let {
             it.setDisplayHomeAsUpEnabled(true)
-            if(viewModel.likeOrNot == false)
+            if(!viewModel.likeOrNot)
                 it.title = "我的单词本"
             else it.title = "我的收藏"
         }
@@ -88,19 +103,20 @@ class BookActivity : AppCompatActivity() {
             val bookName = data.getStringExtra("book_name")
             val bookId = data.getLongExtra("book_id", 0)
             if(bookName != null) {
-                viewModel.updateBookNameById(bookId, bookName)
+                viewModel.updateBookItem(bookId, bookName)
             }
         }
 
         val addResultLauncher = getResultLauncher { data ->
-            //recreate()
+            // 新建目录项，需要显示说明是新建目录还是文件
             val name = data.getStringExtra("book_name") ?: ""
+            val isFile = data.getBooleanExtra("is_file", false)
             if(name.isNotEmpty()) {
-                viewModel.insertBookItem(name)
+                viewModel.insertBookItem(name, isFile)
             }
         }
         addBook.setOnClickListener {
-            if(viewModel.likeOrNot == false) {
+            if(!viewModel.likeOrNot) {
                 val intent = Intent(this, BookDialogActivity::class.java)
                 addResultLauncher.launch(intent)
                 //startActivityForResult(intent, 2)
@@ -127,40 +143,42 @@ class BookActivity : AppCompatActivity() {
         return true
     }
 
-    fun deleteBook(book: Book) {
+    fun deleteBook(bookId: Long) {
         AlertDialog.Builder(this).apply {
             setMessage("删除这个文件？")
             setCancelable(true)
-            setPositiveButton("确定") { dialog, which ->
-                viewModel.deleteBookItem(book)
+            setPositiveButton("确定") { _, _ ->
+                viewModel.deleteBookItem(bookId)
             }
-            setNegativeButton("取消") { dialog, which -> }
+            setNegativeButton("取消") { _, _ -> }
             show()
         }
     }
 
-    fun setBook(book: Book) {
+    fun setBook(file: File) {
         val intent = Intent(this, BookDialogActivity::class.java)
-        intent.putExtra("book_name", book.name)
-        intent.putExtra("book_id", book.id)
+        intent.putExtra("book_name", file.name)
+        intent.putExtra("book_id", file.id)
         setResultLauncher.launch(intent)
         //更改数据在onResult部分
     }
 
-    fun openBook(book: Book) {
+    fun openBook(file: File) {
         val intent = Intent(this, MainActivity::class.java)
-        intent.putExtra("book_id", book.id)
-        intent.putExtra("book_name", book.name)
+        intent.putExtra("book_id", file.id)
+        intent.putExtra("book_name", file.name)
         intent.putExtra("like_or_not", viewModel.likeOrNot)
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK //清除所有其他页面
         startActivity(intent)
         finish()
     }
 
-    fun openItem(book: Book) {
-        val intent = Intent(this, WordActivity::class.java)
-        intent.putExtra("book_id", book.id)
-        intent.putExtra("book_name", book.name)
+    fun openItem(file: File) {
+        val intent =
+            if(file.isFile) Intent(this, WordActivity::class.java) // 文件直接跳转单次界面
+            else Intent(this, BookActivity::class.java)
+        intent.putExtra("book_id", file.id)
+        intent.putExtra("book_name", file.name)
         intent.putExtra("like_or_not", viewModel.likeOrNot)
         startActivity(intent)
     }

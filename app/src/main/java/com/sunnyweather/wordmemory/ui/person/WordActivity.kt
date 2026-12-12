@@ -19,9 +19,11 @@ import com.sunnyweather.wordmemory.logic.model.Word
 
 class WordActivity : AppCompatActivity() {
 
-    var bookId = -1L
     val viewModel by lazy {
-        ViewModelProvider(this, WordViewModelFactory(bookId))[WordViewModel::class.java]
+        val bookId = intent.getLongExtra("book_id", 0)
+        val likeOrNot = intent.getBooleanExtra("like_or_not", false)
+        val bookName = intent.getStringExtra("book_name") ?: ""
+        ViewModelProvider(this, WordViewModelFactory(bookId, bookName, likeOrNot))[WordViewModel::class.java]
     }
 
     lateinit var setResultLauncher: ActivityResultLauncher<Intent>
@@ -39,10 +41,8 @@ class WordActivity : AppCompatActivity() {
         val topMargin = findViewById<ImageView>(R.id.topMargin)
         val bottomMargin =  findViewById<ImageView>(R.id.bottomMargin)
 
-        bookId = intent.getLongExtra("book_id", 0)
-        if(viewModel.isInitialized == false) { //表示mainActivity是新建的，需要加载一些内容
-            viewModel.likeOrNot = intent.getBooleanExtra("like_or_not", false)
-            viewModel.bookName = intent.getStringExtra("book_name") ?: ""
+
+        if(!viewModel.isInitialized) { //表示mainActivity是新建的，需要加载一些内容
             viewModel.loadWords()
             viewModel.loadPrimaryKey()
             viewModel.isInitialized = true
@@ -81,7 +81,7 @@ class WordActivity : AppCompatActivity() {
         setResultLauncher = getResultLauncher { data ->
             val word = data.getStringExtra("word")
             val translate = data.getStringExtra("translate")
-            val like = data.getBooleanExtra("like", false)
+            val like = data.getBooleanExtra("like_or_not", false)
             val id = data.getLongExtra("id", -1L)
             if(word != null && translate != null && id != -1L) {
                 viewModel.updateWord(Word(word, translate, like, id))
@@ -106,28 +106,30 @@ class WordActivity : AppCompatActivity() {
                 viewModel.deleteAllWords() //删除原来全部数据
             }
             if(input != null) {
+                val wordsList : MutableList<Word> = mutableListOf()
                 // 按中文冒号分割
                 if(input.length >= 6 && input.substring(0..5) == "114514") { //先读单词
                     val inputFinal = input.substring(6) //剪掉前面6个
                     val inputList = inputFinal.lines()
                     for (i in 0 until inputList.size step 2) {
-                        viewModel.insertWord(Word(inputList[i].trim(), inputList[i+1].trim(), viewModel.likeOrNot))
+                        wordsList.add(Word(inputList[i].trim(), inputList[i+1].trim(), viewModel.likeOrNot))
                     }
                 }
                 else { //先读中文
                     val inputList = input.lines() //前面已经保证行数一定为偶数
                     for(i in 0 until inputList.size step 2) {
-                        viewModel.insertWord(Word(inputList[i+1].trim(), inputList[i].trim(), viewModel.likeOrNot))
+                        wordsList.add(Word(inputList[i+1].trim(), inputList[i].trim(), viewModel.likeOrNot))
                         //奇数行为单词，偶数行为中文翻译，是否收藏与当前所处文件夹有关
                         //记得去掉空白符
                     }
                 }
+                viewModel.insertWordsList(wordsList)
                 viewModel.saveWords(WordViewModel.IMMI_SAVE) // 修改数量多，立即保存
             }
         }
         addWord.setOnClickListener {
             val intent = Intent(this, WordDialogActivity::class.java)
-            intent.putExtra("like", viewModel.likeOrNot)
+            intent.putExtra("like_or_not", viewModel.likeOrNot)
             addResultLauncher.launch(intent)
             //startActivityForResult(intent, 2)
         }
@@ -175,7 +177,7 @@ class WordActivity : AppCompatActivity() {
         val intent = Intent(this, WordDialogActivity::class.java)
         intent.putExtra("id", word.id)
         intent.putExtra("word", word.word)
-        intent.putExtra("like", word.like)
+        intent.putExtra("like_or_not", word.like)
         intent.putExtra("translate", word.translate)
         setResultLauncher.launch(intent)
     }

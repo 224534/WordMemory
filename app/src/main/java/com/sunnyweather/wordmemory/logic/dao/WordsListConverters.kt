@@ -7,7 +7,7 @@ import com.google.gson.reflect.TypeToken
 import com.sunnyweather.wordmemory.logic.model.Word
 
 @ProvidedTypeConverter
-class Converters {
+class WordsListConverters {
 
     @TypeConverter
     fun fromWordList(words: MutableList<Word>) : String {

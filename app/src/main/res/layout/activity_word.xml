@@ -40,9 +40,9 @@
                     android:layout_height="wrap_content"
                     android:minWidth="40dp"
                     android:paddingHorizontal="10dp"
-                    android:layout_toLeftOf="@id/batchImport"
+                    android:layout_alignParentRight="true"
                     android:layout_centerVertical="true"
-                    android:layout_marginEnd="5dp"
+                    android:layout_marginEnd="10dp"
                     android:textColor="@color/colorButtonText"
                     android:text="添加"/>
 
@@ -52,9 +52,9 @@
                     android:paddingHorizontal="10dp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentRight="true"
                     android:layout_centerVertical="true"
-                    android:layout_marginEnd="10dp"
+                    android:layout_toLeftOf="@id/addWord"
+                    android:layout_marginEnd="5dp"
                     android:textColor="@color/colorButtonText"
                     android:text="批量导入"/>
 

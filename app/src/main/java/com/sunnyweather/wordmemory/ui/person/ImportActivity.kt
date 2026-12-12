@@ -11,8 +11,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import com.sunnyweather.wordmemory.MyApplication
 import com.sunnyweather.wordmemory.R
 import com.sunnyweather.wordmemory.makeToast

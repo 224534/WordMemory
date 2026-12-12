@@ -13,12 +13,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.max
 
-class WordViewModel(val bookId: Long) : ViewModel() {
+class WordViewModel(
+    val bookId: Long,
+    val bookName: String,
+    val likeOrNot: Boolean
+) : ViewModel() {
     // word页面从单词本中进来，则一定找得到book的id，不可能为空
     // 同时，word页面并没有放置修改bookName的组件，因此，在所有与word有关的类中，只需要使用WordsList，不需要使用WordPrefer
 
-    var likeOrNot = false
-    var bookName = ""
     var primaryKey = -1L
     // 上面的需要在初始建立时赋值
 
@@ -98,6 +100,16 @@ class WordViewModel(val bookId: Long) : ViewModel() {
         isUpdate = true
         setPrimaryChange()
         // 只有插入单词才会发生主键改变
+    }
+
+    fun insertWordsList(wordsList: MutableList<Word>) {
+        wordsList.forEach {
+            it.id = primaryKey++
+            words.add(it)
+        }
+        _wordsList.value = words
+        isUpdate = true
+        setPrimaryChange()
     }
 
     fun saveWords(state: Int) {

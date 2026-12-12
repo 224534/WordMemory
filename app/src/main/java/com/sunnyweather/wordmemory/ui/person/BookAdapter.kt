@@ -8,18 +8,19 @@ import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.sunnyweather.wordmemory.R
 import com.sunnyweather.wordmemory.logic.model.Book
+import com.sunnyweather.wordmemory.logic.model.File
 
 class BookAdapter(
-    private val onDeleteClick : (Book) -> Unit,
-    private val onSetClick : (Book) -> Unit,
-    private val onOpenClick : (Book) -> Unit,
-    private val onItemClick : (Book) -> Unit
+    private val onDeleteClick : (Long) -> Unit,
+    private val onSetClick : (File) -> Unit,
+    private val onOpenClick : (File) -> Unit,
+    private val onItemClick : (File) -> Unit,
 ) : //源list直接来自viewModel中，因此在设置完，检测到改变后，直接刷新即可
     RecyclerView.Adapter<BookAdapter.ViewHolder>() {
 
-    private var books : MutableList<Book> = mutableListOf()
+    private var books : MutableList<File> = mutableListOf()
 
-    inner class ViewHolder(view: View): RecyclerView.ViewHolder(view) {
+    class ViewHolder(view: View): RecyclerView.ViewHolder(view) {
         val bookName = view.findViewById<TextView>(R.id.bookName)
         val bookDeleteBtn = view.findViewById<Button>(R.id.bookDeleteBtn)
         val bookSetBtn = view.findViewById<Button>(R.id.bookSetBtn)
@@ -42,10 +43,16 @@ class BookAdapter(
 
         holder.apply {
             bookName.text = book.name
-            bookDeleteBtn.setOnClickListener { onDeleteClick(book) }
+            bookDeleteBtn.setOnClickListener { onDeleteClick(book.id) }
             bookSetBtn.setOnClickListener { onSetClick(book) }
-            open.setOnClickListener { onOpenClick(book) }
             itemView.setOnClickListener { onItemClick(book) }
+            if(book.isFile) {
+                open.setOnClickListener { onOpenClick(book) }
+            }
+            else {
+                open.visibility = View.GONE
+            }
+            // 只有文件才允许在首页打开，否则打开按键必须清除
         }
         // 使用回调函数处理改变逻辑
 
@@ -53,13 +60,12 @@ class BookAdapter(
 
     override fun getItemCount() = books.size
 
-    fun updateBooks(updatedBooks: MutableList<Book>, searchMessage: String) {
-        books = updatedBooks
-        if(searchMessage.isNotEmpty()) {
-            books.retainAll { it.name.contains(searchMessage, ignoreCase = true) }
+    fun updateBooks(updatedBooks: MutableList<File>, searchMessage: String) {
+        books = (if(searchMessage.isNotEmpty()) {
+            updatedBooks.filter { it.name.contains(searchMessage, ignoreCase = true) }
         }
+        else updatedBooks).toMutableList()
         notifyDataSetChanged()
-
     }
 
 

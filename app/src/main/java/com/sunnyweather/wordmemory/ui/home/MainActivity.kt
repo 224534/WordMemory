@@ -113,9 +113,6 @@ class MainActivity : AppCompatActivity() {
         layoutParams.height = statusBarHeight - 20
         topMargin.layoutParams = layoutParams
 
-        // 加载viewModel中的数据
-        val likeOrNot = intent.getBooleanExtra("like_or_not", false)
-        if(likeOrNot) viewModel.mode = viewModel.mode xor MODE_LIKE
         viewModel.bookId = intent.getLongExtra("book_id", -1)
         if(viewModel.bookId == -1L) {
             translate.text = "打开一个文件"
@@ -123,6 +120,12 @@ class MainActivity : AppCompatActivity() {
         else {
 
             if(viewModel.isInitialized == false) {
+
+                // 加载viewModel中的数据
+                val likeOrNot = intent.getBooleanExtra("like_or_not", false)
+                if(likeOrNot) viewModel.mode = viewModel.mode xor MODE_LIKE
+                // 只在首次加载时设置收藏
+
                 viewModel.bookName = intent.getStringExtra("book_name") ?: ""
 
                 lifecycleScope.launch {
@@ -178,18 +181,20 @@ class MainActivity : AppCompatActivity() {
         }
 
         navigationView.setNavigationItemSelectedListener { menuItem ->
+            val intent = Intent(this, BookActivity::class.java)
+            intent.putExtra("book_id", 0)
+            // 设置根目录为0号
             when(menuItem.itemId) {
                 R.id.book -> {
-                    val intent = Intent(this, BookActivity::class.java)
+                    intent.putExtra("book_name", "我的单词本")
                     intent.putExtra("like_or_not", false)
-                    startActivity(intent)
                 }
                 R.id.like -> {
-                    val intent = Intent(this, BookActivity::class.java)
+                    intent.putExtra("book_name", "我的收藏")
                     intent.putExtra("like_or_not", true)
-                    startActivity(intent)
                 }
             }
+            startActivity(intent)
             true
         }
         headImage.setOnClickListener {
@@ -249,7 +254,6 @@ class MainActivity : AppCompatActivity() {
         }
 
         first.setOnClickListener {
-            saveInputAndTips()
             viewModel.positionNow = 0
             setItemText(viewModel.positionNow)
         }
@@ -262,7 +266,6 @@ class MainActivity : AppCompatActivity() {
                 viewModel.positionNow--
                 setItemText(viewModel.positionNow)
             }
-            saveInputAndTips()
         }
 
         next.setOnClickListener {
@@ -273,7 +276,6 @@ class MainActivity : AppCompatActivity() {
                 viewModel.positionNow++
                 setItemText(viewModel.positionNow)
             }
-            saveInputAndTips()
         }
 
         finish.setOnClickListener {

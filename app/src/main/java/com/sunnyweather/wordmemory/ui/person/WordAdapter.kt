@@ -57,13 +57,15 @@ class WordAdapter(
     override fun getItemCount() = words.size
 
     fun updateWords(newWords: MutableList<Word>, searchMessage: String) { //由于外面只会传入总体数据，因此主构造函数中筛一遍，这里还要筛一遍
-        words = if(likeOrNot == false) newWords // 没有收藏，直接赋值
-                else newWords.filter { it.like == true }.toMutableList()
+        if(likeOrNot) {
+            newWords.retainAll { it.like } // 没有收藏，直接赋值
+        }
         if(searchMessage.isNotEmpty()) {
-            words.retainAll { // 如果搜索非空，表示有搜索值，只保留搜索到的部分
+            newWords.retainAll { // 如果搜索非空，表示有搜索值，只保留搜索到的部分
                 it.word.contains(searchMessage, ignoreCase = true) || it.translate.contains(searchMessage, ignoreCase = true)
             }
         }
+        words = newWords
         notifyDataSetChanged()
     }
 
