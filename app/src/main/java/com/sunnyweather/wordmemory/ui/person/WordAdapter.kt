@@ -10,9 +10,9 @@ import com.sunnyweather.wordmemory.R
 import com.sunnyweather.wordmemory.logic.model.Word
 
 class WordAdapter(
-    private val likeOrNot: Boolean = false,
+    private val like: Boolean = false,
     private val onDeleteClick: (Long) -> Unit,
-    private val onLikeClick: (Word) -> Unit,
+    private val onLikeClick: (Long, Boolean) -> Unit,
     private val onSetClick: (Word) -> Unit
 ) :
     RecyclerView.Adapter<WordAdapter.ViewHolder>() {
@@ -43,13 +43,13 @@ class WordAdapter(
         holder.apply {
             wordText.text = word.word
             translateText.text = word.translate
-            if(word.like == true) {
+            if(word.isLiked) {
                 likeBtn.setBackgroundResource(R.drawable.liked)
             }
             else likeBtn.setBackgroundResource(R.drawable.like)
 
             wordDeleteBtn.setOnClickListener { onDeleteClick(word.id) }
-            likeBtn.setOnClickListener { onLikeClick(word) }
+            likeBtn.setOnClickListener { onLikeClick(word.id, word.isLiked) }
             wordSetBtn.setOnClickListener { onSetClick(word) }
         }
     }
@@ -57,8 +57,8 @@ class WordAdapter(
     override fun getItemCount() = words.size
 
     fun updateWords(newWords: MutableList<Word>, searchMessage: String) { //由于外面只会传入总体数据，因此主构造函数中筛一遍，这里还要筛一遍
-        if(likeOrNot) {
-            newWords.retainAll { it.like } // 没有收藏，直接赋值
+        if(like) {
+            newWords.retainAll { it.isLiked } // 没有收藏，直接赋值
         }
         if(searchMessage.isNotEmpty()) {
             newWords.retainAll { // 如果搜索非空，表示有搜索值，只保留搜索到的部分
@@ -68,39 +68,5 @@ class WordAdapter(
         words = newWords
         notifyDataSetChanged()
     }
-
-    /*wordDeleteBtn.setOnClickListener {
-                AlertDialog.Builder(context).apply {
-                    setMessage("删除这个单词？")
-                    setCancelable(true)
-                    setPositiveButton("确定") { dialog, which ->
-                        val word = words[adapterPosition]
-                        viewModel.deleteWord(word.id)
-                    }
-                    setNegativeButton("取消") { dialog, which -> }
-                    show()
-                }
-                //words = viewModel.getWords()
-                //notifyDataSetChanged()
-            }
-            likeBtn.setOnClickListener {
-                val word = words[adapterPosition]
-                word.like = word.like xor true
-                viewModel.updateWord(word, word.id)
-                //words = if(viewModel.likeOrNot == false) viewModel.getWords()
-                        //else viewModel.getWords().filter { it.like == true }
-                //notifyDataSetChanged()
-            }
-            wordSetBtn.setOnClickListener {
-                val word = words[adapterPosition]
-                val intent = Intent(context, WordDialogActivity::class.java)
-                intent.putExtra("id", word.id)
-                intent.putExtra("word", word.word)
-                intent.putExtra("like", word.like)
-                intent.putExtra("translate", word.translate)
-                context.setResultLauncher.launch(intent)
-                //context.startActivityForResult(intent, 1)
-            }*/
-
 }
 

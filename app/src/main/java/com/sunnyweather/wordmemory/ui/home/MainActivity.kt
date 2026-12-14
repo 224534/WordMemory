@@ -113,17 +113,17 @@ class MainActivity : AppCompatActivity() {
         layoutParams.height = statusBarHeight - 20
         topMargin.layoutParams = layoutParams
 
-        viewModel.bookId = intent.getLongExtra("book_id", -1)
-        if(viewModel.bookId == -1L) {
+        viewModel.bookId = intent.getLongExtra("book_id", MyApplication.BOOK_NOT_ENOUGH)
+        if(viewModel.bookId == MyApplication.BOOK_NOT_ENOUGH) {
             translate.text = "打开一个文件"
         }
         else {
 
-            if(viewModel.isInitialized == false) {
+            if(!viewModel.isInitialized) {
 
                 // 加载viewModel中的数据
-                val likeOrNot = intent.getBooleanExtra("like_or_not", false)
-                if(likeOrNot) viewModel.mode = viewModel.mode xor MODE_LIKE
+                val like = intent.getBooleanExtra("like", false)
+                if(like) viewModel.mode = viewModel.mode xor MODE_LIKE
                 // 只在首次加载时设置收藏
 
                 viewModel.bookName = intent.getStringExtra("book_name") ?: ""
@@ -182,16 +182,16 @@ class MainActivity : AppCompatActivity() {
 
         navigationView.setNavigationItemSelectedListener { menuItem ->
             val intent = Intent(this, BookActivity::class.java)
-            intent.putExtra("book_id", 0)
+            intent.putExtra("book_id", MyApplication.ROOT)
             // 设置根目录为0号
             when(menuItem.itemId) {
                 R.id.book -> {
                     intent.putExtra("book_name", "我的单词本")
-                    intent.putExtra("like_or_not", false)
+                    intent.putExtra("like", false)
                 }
                 R.id.like -> {
                     intent.putExtra("book_name", "我的收藏")
-                    intent.putExtra("like_or_not", true)
+                    intent.putExtra("like", true)
                 }
             }
             startActivity(intent)
@@ -303,7 +303,7 @@ class MainActivity : AppCompatActivity() {
             val placeText = placeEdit.text.toString()
             var place = placeText.toIntOrNull()
             if(place != null) {
-                place = place - 1 //适应数组
+                place -= 1 //适应数组
                 if(place >= 0 && place < viewModel.wordsShow.size) {
                     viewModel.positionNow = place
                     setItemText(viewModel.positionNow)
@@ -389,10 +389,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
-        if(viewModel.bookId != -1L) { // 只有在已经打开的时候才会判定
+        if(viewModel.bookId != MyApplication.BOOK_NOT_ENOUGH) { // 只有在已经打开的时候才会判定
             lifecycleScope.launch {
                 val isExist = Repository.checkBookExist(viewModel.bookId)
-                if(isExist == false) {
+                if(!isExist) {
                     viewModel.clearAll()
                     // 防止内存泄露，清除全部信息
                     intent.removeExtra("book_id")
@@ -407,7 +407,7 @@ class MainActivity : AppCompatActivity() {
         if(menu != null) {
             val memoryOrNot = menu.findItem(R.id.memoryOrNot)
             val randomOrNot = menu.findItem(R.id.randomOrNot)
-            if(viewModel.bookId != -1L) {
+            if(viewModel.bookId != MyApplication.BOOK_NOT_ENOUGH) {
                 if(viewModel.mode and MODE_MEMORY == 0)
                     memoryOrNot.title = "切换为默写模式"
                 else
@@ -429,7 +429,7 @@ class MainActivity : AppCompatActivity() {
                 drawerLayout.openDrawer(GravityCompat.START)
             }
             R.id.memoryOrNot -> { //切换是否背诵
-                if(viewModel.bookId != -1L) {
+                if(viewModel.bookId != MyApplication.BOOK_NOT_ENOUGH) {
                     wordEdit.isSaveEnabled = false //暂时去除可保存状态
                     viewModel.mode = viewModel.mode xor MODE_MEMORY
                     viewModel.clearChangeable()
@@ -441,7 +441,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             R.id.randomOrNot -> { //切换是否随机
-                if(viewModel.bookId != -1L) {
+                if(viewModel.bookId != MyApplication.BOOK_NOT_ENOUGH) {
                     wordEdit.isSaveEnabled = false //暂时去除可保存状态
                     viewModel.mode = viewModel.mode xor MODE_RANDOM
                     viewModel.clearChangeable()

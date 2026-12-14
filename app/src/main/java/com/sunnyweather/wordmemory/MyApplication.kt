@@ -13,7 +13,7 @@ class MyApplication : Application() {
 
     @SuppressLint("StaticFieldLeak")
     companion object {
-        private val PREF = "word_memory_pref"
+//        private val PREF = "word_memory_pref"
         const val NO_LAST_TAG = 1 // “没有上一个了”
         const val NO_NEXT_TAG = 2 // “没有下一个了”
         const val INPUT_RIGHT_PLACE_TAG = 3 // “请输入正确的位置”
@@ -21,15 +21,21 @@ class MyApplication : Application() {
         const val CHECK_FORMAT_TAG = 5 // “请检查输入格式”
 
         lateinit var context: Context
-        lateinit var sharedPreferences: SharedPreferences
+//        lateinit var sharedPreferences: SharedPreferences
         var lastToastTimeList = MutableList(10) { 0L }
+
+        // 根目录id（注意为Long类型）
+        const val ROOT = 0L
+
+        //
+        const val BOOK_NOT_ENOUGH = -2L
 
     }
 
     override fun onCreate() {
         super.onCreate()
         context = applicationContext
-        sharedPreferences = getSharedPreferences(PREF, MODE_PRIVATE)
+//        sharedPreferences = getSharedPreferences(PREF, MODE_PRIVATE)
 
     }
 

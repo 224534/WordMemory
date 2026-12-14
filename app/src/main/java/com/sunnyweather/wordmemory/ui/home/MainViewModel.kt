@@ -6,8 +6,6 @@ import com.sunnyweather.wordmemory.logic.model.Tip
 import com.sunnyweather.wordmemory.logic.model.Word
 import com.sunnyweather.wordmemory.ui.home.MainActivity.Companion.MODE_LIKE
 import com.sunnyweather.wordmemory.ui.home.MainActivity.Companion.MODE_RANDOM
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 class MainViewModel : ViewModel() {
 
@@ -33,12 +31,8 @@ class MainViewModel : ViewModel() {
     }
 
     suspend fun loadWordsList() {
-        words = Repository.getWordsListById(bookId).words
-        // 数据库自动切换线程，无需设置
-        if(mode and MODE_LIKE != 0) {
-            words.retainAll { it.like == true }
-        }
-        // 开启单词本的时候就应该保留收藏，设置展示单词的时候只需要实现随机
+        words = Repository.getWords(bookId, mode and MODE_LIKE != 0)
+        // 在仓库层封装like
     }
 
     fun setWordsShow() {
@@ -50,7 +44,7 @@ class MainViewModel : ViewModel() {
     }
 
     fun clearChangeable() {
-        if(isInitialized == true) { //一旦initialize，就一定会有book，也就一定有inputWords
+        if(isInitialized) { //一旦initialize，就一定会有book，也就一定有inputWords
             positionNow = 0
             //wordsFinal会在set时重建，不需要清空
             inputWords.replaceAll{""}

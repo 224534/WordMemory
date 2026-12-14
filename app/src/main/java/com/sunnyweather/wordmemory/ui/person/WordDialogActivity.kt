@@ -21,8 +21,8 @@ class WordDialogActivity : AppCompatActivity() {
         val finish = findViewById<Button>(R.id.finish)
         val word = intent.getStringExtra("word")
         val translate = intent.getStringExtra("translate")
-        val like = intent.getBooleanExtra("like_or_not", false)
-        val id = intent.getLongExtra("id", -1L)
+        val like = intent.getBooleanExtra("like", false)
+        val id = intent.getLongExtra("id", -2L)
         wordEdit.setText(word)
         translateEdit.setText(translate)
         // 如果是新增的，则这两个都为空，不会设置
@@ -34,10 +34,10 @@ class WordDialogActivity : AppCompatActivity() {
             val translate = translateEdit.text.toString().trim()
             val intent = Intent()
             intent.putExtra("word", word)
-            intent.putExtra("like_or_not", like)
+            intent.putExtra("like", like)
             intent.putExtra("translate", translate)
-            if(id != -1L) intent.putExtra("id", id)
-            // 如果为-1，表示为新增的，不需要设置主键
+            if(id != -2L) intent.putExtra("id", id)
+            // 如果为-2，表示为新增的，不需要设置主键
             setResult(RESULT_OK, intent)
             finish()
         }

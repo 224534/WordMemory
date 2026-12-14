@@ -6,25 +6,21 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sunnyweather.wordmemory.logic.Repository
 import com.sunnyweather.wordmemory.logic.model.Book
-import com.sunnyweather.wordmemory.logic.model.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class BookViewModel(
-    val bookId: Long,
+    val parentId: Long,
     val name: String,
-    val likeOrNot: Boolean,
+    val like: Boolean,
 ) : ViewModel() { // 单词本展示界面
     // 新版界面，全部的列表项都存在一个book中，成为一个字段。因此，所有文件名的修改，都需要全量修改整个book对象，原来的按照id单个修改需要全部废除。
     // 注意，对于新版目录实现，如果更新或删除目录，需要同时修改目录项与实际目录
 
-    val books : LiveData<Book>
+    val books : LiveData<MutableList<Book>>
         get() = _books
-
-    private val _books = MutableLiveData<Book>()
-    private lateinit var booksValue : Book
-    // 注意，这里的默认值只是随便输入的
-
+    private val _books = MutableLiveData<MutableList<Book>>()
+    private val booksList = mutableListOf<Book>()
     var isInitialized = false
     var searchMessage = ""
 
@@ -32,42 +28,39 @@ class BookViewModel(
         if(_books.value == null) {
             viewModelScope.launch(Dispatchers.IO) {
                 // 数据库自动分配IO线程，不需要切换
-                booksValue = Repository.getBook(bookId)
-                _books.postValue(booksValue)
+                booksList.addAll(Repository.getBooksFromDir(parentId))
+                refreshIO()
             }
         }
-    }
-
-    suspend fun updateBooks() { // 更新livedata并完整存回数据库
-        _books.postValue(booksValue)
-        Repository.updateBookItem(booksValue)
     }
 
     fun insertBookItem(name: String, isFile: Boolean) { // 在当前目录中增加一个目录项
         viewModelScope.launch(Dispatchers.IO) {
-            val newBookId = Repository.insertBookItem(name, isFile)
+            // 注意必须填id = 0，否则数据库不会触发自增
+            val newBookId = Repository.insertBook(Book(0, parentId, name, isFile))
             // 为目录项新建数据库项
-            booksValue.filesList.add(File(newBookId, name, isFile))
-            updateBooks()
+            val newBook = Book(newBookId, parentId, name, isFile)
+            booksList.add(newBook)
+            refreshIO()
         }
     }
 
-    fun updateBookItem(bookId: Long, name: String) {
+    fun renameBookItem(id: Long, name: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            val index = booksValue.filesList.indexOfFirst { it.id == bookId }
+            val index = booksList.indexOfFirst { it.id == id }
             if(index != -1) {
-                booksValue.filesList[index].name = name // 修改目录项
-                updateBooks() // 更新当前目录
-                Repository.updateBookNameById(bookId, name) // 修改实际目录或文件
+                booksList[index].name = name // 修改目录项
+                refreshIO()
+                Repository.renameBook(id, name) // 修改实际目录或文件
             }
         }
     }
 
-    fun deleteBookItem(bookId: Long) {
+    fun deleteBookItem(id: Long) {
         viewModelScope.launch(Dispatchers.IO) {
-            booksValue.filesList.removeAll { it.id == bookId }
-            updateBooks() // 更新当前目录
-            Repository.deleteBookItemById(bookId)
+            booksList.removeAll { it.id == id }
+            refreshIO()
+            Repository.deleteBook(id)
         }
     }
 
@@ -112,7 +105,11 @@ class BookViewModel(
 
     fun refresh() {
         // 由于只对外展示livedata数据，而能够自由改变的mutableLivedata不对外展示，因此_books的值不会自由改变，更新直接赋原值即可
-        _books.value = _books.value
+        _books.value = booksList
+    }
+
+    fun refreshIO() {
+        _books.postValue(booksList)
     }
 
 }

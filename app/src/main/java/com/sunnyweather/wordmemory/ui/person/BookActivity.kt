@@ -20,7 +20,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.sunnyweather.wordmemory.MyApplication
 import com.sunnyweather.wordmemory.R
 import com.sunnyweather.wordmemory.getResultLauncher
-import com.sunnyweather.wordmemory.logic.model.File
+import com.sunnyweather.wordmemory.logic.model.Book
 import com.sunnyweather.wordmemory.makeToast
 import com.sunnyweather.wordmemory.ui.home.MainActivity
 
@@ -29,20 +29,20 @@ class BookActivity : AppCompatActivity() {
     class BookViewmodelFactory(
         private val bookId: Long,
         private val name: String,
-        private val likeOrNot: Boolean,
+        private val like: Boolean,
         ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return BookViewModel(bookId, name, likeOrNot) as T
+            return BookViewModel(bookId, name, like) as T
         }
     }
 
     val viewModel by lazy {
-        val bookId = intent.getLongExtra("book_id", -1)
+        val bookId = intent.getLongExtra("book_id", MyApplication.BOOK_NOT_ENOUGH)
         // 这个值必须传入，否则就要报错
         val name = intent.getStringExtra("book_name") ?: ""
-        val likeOrNot = intent.getBooleanExtra("like_or_not", false)
-        ViewModelProvider(this, BookViewmodelFactory(bookId, name, likeOrNot))[BookViewModel::class.java]
+        val like = intent.getBooleanExtra("like", false)
+        ViewModelProvider(this, BookViewmodelFactory(bookId, name, like))[BookViewModel::class.java]
     }
 
     lateinit var adapter: BookAdapter
@@ -77,13 +77,13 @@ class BookActivity : AppCompatActivity() {
             viewModel.isInitialized = true
         }
         viewModel.books.observe(this) { books ->
-            adapter.updateBooks(books.filesList, viewModel.searchMessage)
+            adapter.updateBooks(books, viewModel.searchMessage)
         }
 
         setSupportActionBar(toolBar)
         supportActionBar?.let {
             it.setDisplayHomeAsUpEnabled(true)
-            if(!viewModel.likeOrNot)
+            if(!viewModel.like)
                 it.title = "我的单词本"
             else it.title = "我的收藏"
         }
@@ -101,9 +101,9 @@ class BookActivity : AppCompatActivity() {
         setResultLauncher = getResultLauncher { data ->
             // 修改book名字
             val bookName = data.getStringExtra("book_name")
-            val bookId = data.getLongExtra("book_id", 0)
+            val bookId = data.getLongExtra("book_id", MyApplication.BOOK_NOT_ENOUGH)
             if(bookName != null) {
-                viewModel.updateBookItem(bookId, bookName)
+                viewModel.renameBookItem(bookId, bookName)
             }
         }
 
@@ -116,7 +116,7 @@ class BookActivity : AppCompatActivity() {
             }
         }
         addBook.setOnClickListener {
-            if(!viewModel.likeOrNot) {
+            if(!viewModel.like) {
                 val intent = Intent(this, BookDialogActivity::class.java)
                 addResultLauncher.launch(intent)
                 //startActivityForResult(intent, 2)
@@ -155,31 +155,31 @@ class BookActivity : AppCompatActivity() {
         }
     }
 
-    fun setBook(file: File) {
+    fun setBook(book: Book) {
         val intent = Intent(this, BookDialogActivity::class.java)
-        intent.putExtra("book_name", file.name)
-        intent.putExtra("book_id", file.id)
+        intent.putExtra("book_name", book.name)
+        intent.putExtra("book_id", book.id)
         setResultLauncher.launch(intent)
         //更改数据在onResult部分
     }
 
-    fun openBook(file: File) {
+    fun openBook(book: Book) {
         val intent = Intent(this, MainActivity::class.java)
-        intent.putExtra("book_id", file.id)
-        intent.putExtra("book_name", file.name)
-        intent.putExtra("like_or_not", viewModel.likeOrNot)
+        intent.putExtra("book_id", book.id)
+        intent.putExtra("book_name", book.name)
+        intent.putExtra("like", viewModel.like)
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK //清除所有其他页面
         startActivity(intent)
         finish()
     }
 
-    fun openItem(file: File) {
+    fun openItem(book: Book) {
         val intent =
-            if(file.isFile) Intent(this, WordActivity::class.java) // 文件直接跳转单次界面
+            if(book.isFile) Intent(this, WordActivity::class.java) // 文件直接跳转单次界面
             else Intent(this, BookActivity::class.java)
-        intent.putExtra("book_id", file.id)
-        intent.putExtra("book_name", file.name)
-        intent.putExtra("like_or_not", viewModel.likeOrNot)
+        intent.putExtra("book_id", book.id)
+        intent.putExtra("book_name", book.name)
+        intent.putExtra("like", viewModel.like)
         startActivity(intent)
     }
 
