@@ -83,9 +83,7 @@ class BookActivity : AppCompatActivity() {
         setSupportActionBar(toolBar)
         supportActionBar?.let {
             it.setDisplayHomeAsUpEnabled(true)
-            if(!viewModel.like)
-                it.title = "我的单词本"
-            else it.title = "我的收藏"
+            it.title = viewModel.name
         }
         val resourceId1 = resources.getIdentifier("status_bar_height", "dimen", "android")
         val resourceId2 = resources.getIdentifier("navigation_bar_height", "dimen", "android")

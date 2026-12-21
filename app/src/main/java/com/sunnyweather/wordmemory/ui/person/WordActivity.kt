@@ -67,7 +67,6 @@ class WordActivity : AppCompatActivity() {
         val layoutManager = LinearLayoutManager(this)
         recyclerView.layoutManager = layoutManager
         val adapter = WordAdapter(
-            like = viewModel.like,
             onDeleteClick = { id -> onDeleteClick(id)},
             onLikeClick = { id, like -> onLikeClick(id, like)},
             onSetClick = { word -> onSetClick(word)}
@@ -163,10 +162,10 @@ class WordActivity : AppCompatActivity() {
         AlertDialog.Builder(this).apply {
             setMessage("删除这个单词？")
             setCancelable(true)
-            setPositiveButton("确定") { dialog, which ->
+            setPositiveButton("确定") { _, _ ->
                 viewModel.deleteWord(wordId)
             }
-            setNegativeButton("取消") { dialog, which -> }
+            setNegativeButton("取消") { _, _ -> }
             show()
         }
     }

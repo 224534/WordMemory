@@ -37,11 +37,11 @@ private object RootCallBack : RoomDatabase.Callback() {
     // 初始建库或更新时，向数据库中插入根目录
     override fun onCreate(db: SupportSQLiteDatabase) {
         super.onCreate(db)
-        db.execSQL("insert into books (id, parentId, name, isFile) VALUES (0, -1, '根目录', 0)")
+        db.execSQL("insert into books (id, parentId, name, isFile) VALUES (0, -1, '我的单词本', 0)")
     }
 
     override fun onOpen(db: SupportSQLiteDatabase) {
         super.onOpen(db)
-        db.execSQL("insert or ignore into books (id, parentId, name, isFile) VALUES (0, -1, '根目录', 0)")
+        db.execSQL("insert or ignore into books (id, parentId, name, isFile) VALUES (0, -1, '我的单词本', 0)")
     }
 }

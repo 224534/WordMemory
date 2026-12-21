@@ -26,6 +26,7 @@ class WordViewModel(
     private var _wordsList = MutableLiveData<MutableList<Word>>() //因为所有数据都是先改book的value然后上传数据库，因此value一定不会落后
 
     private val words = mutableListOf<Word>()
+    // 收藏的筛选在load中实现，后续不需要筛选收藏
 
     fun loadWords() {
         // 初始加载，只在一开始生效

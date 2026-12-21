@@ -17,7 +17,7 @@ class BookAdapter(
 ) : //源list直接来自viewModel中，因此在设置完，检测到改变后，直接刷新即可
     RecyclerView.Adapter<BookAdapter.ViewHolder>() {
 
-    private var books : MutableList<Book> = mutableListOf()
+    private val books : MutableList<Book> = mutableListOf()
 
     class ViewHolder(view: View): RecyclerView.ViewHolder(view) {
         val bookName = view.findViewById<TextView>(R.id.bookName)
@@ -46,6 +46,7 @@ class BookAdapter(
             bookSetBtn.setOnClickListener { onSetClick(book) }
             itemView.setOnClickListener { onItemClick(book) }
             if(book.isFile) {
+                open.visibility = View.VISIBLE
                 open.setOnClickListener { onOpenClick(book) }
             }
             else {
@@ -59,11 +60,12 @@ class BookAdapter(
 
     override fun getItemCount() = books.size
 
-    fun updateBooks(updatedBooks: MutableList<Book>, searchMessage: String) {
-        books = (if(searchMessage.isNotEmpty()) {
-            updatedBooks.filter { it.name.contains(searchMessage, ignoreCase = true) }
+    fun updateBooks(updatedBooks: MutableList<Book>, searchMessage: String = "") {
+        books.clear()
+        if(searchMessage.isNotEmpty()) {
+            books.addAll(updatedBooks.filter { it.name.contains(searchMessage, ignoreCase = true) })
         }
-        else updatedBooks).toMutableList()
+        else books.addAll(updatedBooks)
         notifyDataSetChanged()
     }
 }

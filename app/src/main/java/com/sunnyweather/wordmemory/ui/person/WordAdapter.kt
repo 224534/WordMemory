@@ -10,14 +10,13 @@ import com.sunnyweather.wordmemory.R
 import com.sunnyweather.wordmemory.logic.model.Word
 
 class WordAdapter(
-    private val like: Boolean = false,
     private val onDeleteClick: (Long) -> Unit,
     private val onLikeClick: (Long, Boolean) -> Unit,
     private val onSetClick: (Word) -> Unit
 ) :
     RecyclerView.Adapter<WordAdapter.ViewHolder>() {
 
-    private var words = mutableListOf<Word>()
+    private val words = mutableListOf<Word>()
 
     inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val wordText = view.findViewById<TextView>(R.id.wordText)
@@ -56,16 +55,15 @@ class WordAdapter(
 
     override fun getItemCount() = words.size
 
-    fun updateWords(newWords: MutableList<Word>, searchMessage: String) { //由于外面只会传入总体数据，因此主构造函数中筛一遍，这里还要筛一遍
-        if(like) {
-            newWords.retainAll { it.isLiked } // 没有收藏，直接赋值
-        }
+    fun updateWords(newWords: MutableList<Word>, searchMessage: String = "") {
+        // 收藏的筛选在load中实现，这里只做筛选
+        words.clear()
         if(searchMessage.isNotEmpty()) {
-            newWords.retainAll { // 如果搜索非空，表示有搜索值，只保留搜索到的部分
+            words.addAll(newWords.filter { // 如果搜索非空，表示有搜索值，只保留搜索到的部分
                 it.word.contains(searchMessage, ignoreCase = true) || it.translate.contains(searchMessage, ignoreCase = true)
-            }
+            })
         }
-        words = newWords
+        else words.addAll(newWords)
         notifyDataSetChanged()
     }
 }
