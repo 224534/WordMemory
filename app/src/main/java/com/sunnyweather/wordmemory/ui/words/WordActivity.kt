@@ -18,13 +18,17 @@ import androidx.recyclerview.widget.RecyclerView
 import com.sunnyweather.wordmemory.IntentKeys
 import com.sunnyweather.wordmemory.NodeIds
 import com.sunnyweather.wordmemory.R
+import com.sunnyweather.wordmemory.databinding.ActivityWordBinding
 import com.sunnyweather.wordmemory.getResultLauncher
 import com.sunnyweather.wordmemory.logic.model.Word
 import com.sunnyweather.wordmemory.ui.ImportActivity
 
 class WordActivity : AppCompatActivity() {
 
-    val viewModel by lazy {
+    private val binding by lazy {
+        ActivityWordBinding.inflate(layoutInflater)
+    }
+    private val viewModel by lazy {
         val bookId = intent.getLongExtra(IntentKeys.BOOK_ID, 0)
         val like = intent.getBooleanExtra(IntentKeys.LIKE, false)
         val bookName = intent.getStringExtra(IntentKeys.BOOK_NAME) ?: ""
@@ -36,23 +40,16 @@ class WordActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContentView(R.layout.activity_word)
-        val toolBar = findViewById<Toolbar>(R.id.WordToolBar)
-        val recyclerView = findViewById<RecyclerView>(R.id.WordRecyclerView)
-        val addWord = findViewById<Button>(R.id.addWord)
-        val batchImport = findViewById<Button>(R.id.batchImport)
-        val searchEdit = findViewById<EditText>(R.id.searchEdit)
-        val searchBtn = findViewById<Button>(R.id.search)
-        val topMargin = findViewById<ImageView>(R.id.topMargin)
-        val bottomMargin =  findViewById<ImageView>(R.id.bottomMargin)
 
+        setContentView(binding.root)
+        // 记得更换activity视图为binding的根布局，否则显示的就与绑定的不是同一个
 
         if(!viewModel.isInitialized) { //表示mainActivity是新建的，需要加载一些内容
             viewModel.loadWords()
             viewModel.isInitialized = true
         }
 
-        setSupportActionBar(toolBar)
+        setSupportActionBar(binding.toolBar)
         supportActionBar?.let {
             it.title = viewModel.bookName
             it.setDisplayHomeAsUpEnabled(true)
@@ -61,21 +58,21 @@ class WordActivity : AppCompatActivity() {
         val resourceId2 = resources.getIdentifier("navigation_bar_height", "dimen", "android")
         val statusBarHeight = resources.getDimensionPixelSize(resourceId1)
         val navigationBarHeight = resources.getDimensionPixelSize(resourceId2)
-        val layoutParams = topMargin.layoutParams
+        val layoutParams = binding.topMargin.layoutParams
         layoutParams.height = statusBarHeight - 20
-        topMargin.layoutParams = layoutParams
-        val params = bottomMargin.layoutParams
+        binding.topMargin.layoutParams = layoutParams
+        val params = binding.bottomMargin.layoutParams
         params.height = navigationBarHeight
-        bottomMargin.layoutParams = params
+        binding.bottomMargin.layoutParams = params
 
         val layoutManager = LinearLayoutManager(this)
-        recyclerView.layoutManager = layoutManager
+        binding.recyclerView.layoutManager = layoutManager
         val adapter = WordAdapter(
             onDeleteClick = { id -> onDeleteClick(id)},
             onLikeClick = { id, like -> onLikeClick(id, like)},
             onSetClick = { word -> onSetClick(word)}
         )
-        recyclerView.adapter = adapter
+        binding.recyclerView.adapter = adapter
 
         viewModel.wordsList.observe(this) { value ->
             adapter.updateWords(value, viewModel.searchMessage)
@@ -129,7 +126,7 @@ class WordActivity : AppCompatActivity() {
             }
         }
 
-        addWord.setOnClickListener {
+        binding.addWord.setOnClickListener {
             val intent = Intent(this, WordDialogActivity::class.java)
             intent.putExtra(IntentKeys.LIKE, viewModel.like)
             addResultLauncher.launch(intent)
@@ -138,9 +135,9 @@ class WordActivity : AppCompatActivity() {
 
         if(viewModel.like) {
             // 收藏模式下导入会出问题，默认收藏模式不允许导入
-            batchImport.visibility = View.GONE
+            binding.batchImport.visibility = View.GONE
         }
-        batchImport.setOnClickListener {
+        binding.batchImport.setOnClickListener {
             val intent = Intent(this, ImportActivity::class.java)
             val textNow = if(!viewModel.like) viewModel.getWords()
                         else viewModel.getWords().filter { it.like }
@@ -155,8 +152,8 @@ class WordActivity : AppCompatActivity() {
             batchImportResultLauncher.launch(intent)
         }
 
-        searchBtn.setOnClickListener {
-            val search = searchEdit.text.toString()
+        binding.searchBtn.setOnClickListener {
+            val search = binding.searchEdit.text.toString()
             viewModel.setSearchMsg(search)
         }
 
@@ -196,35 +193,5 @@ class WordActivity : AppCompatActivity() {
         }
         return true
     }
-
-    /*override fun onActivityResult(
-        requestCode: Int,
-        resultCode: Int,
-        data: Intent?,
-        caller: ComponentCaller
-    ) {
-        super.onActivityResult(requestCode, resultCode, data, caller)
-        when(requestCode) {
-            1 -> if(resultCode == RESULT_OK && data != null) { //修改
-                val word = data.getStringExtra(IntentKeys.WORD)
-                val translate = data.getStringExtra(IntentKeys.TRANSLATE)
-                val like = data.getBooleanExtra(IntentKeys.LIKE, false)
-                val id = data.getLongExtra(IntentKeys.WORD_ID, -1L)
-                if(word != null && translate != null && id != -1L) {
-                    viewModel.updateWord(Word(word, translate, like), id)
-                    recreate()
-                }
-            }
-            2 -> if(resultCode == RESULT_OK && data != null) { //新建
-                val word = data.getStringExtra(IntentKeys.WORD)
-                val translate = data.getStringExtra(IntentKeys.TRANSLATE)
-                val like = data.getBooleanExtra(IntentKeys.LIKE, false)
-                if(word != null && translate != null) {
-                    viewModel.insertWord(Word(word, translate, like))
-                    recreate()
-                }
-            }
-        }
-    }*/
 
 }

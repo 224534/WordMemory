@@ -9,29 +9,31 @@ import androidx.appcompat.app.AppCompatActivity
 import com.sunnyweather.wordmemory.IntentKeys
 import com.sunnyweather.wordmemory.NodeIds
 import com.sunnyweather.wordmemory.R
+import com.sunnyweather.wordmemory.databinding.ActivityWordDialogBinding
 
 class WordDialogActivity : AppCompatActivity() {
+    private val binding by lazy {
+        ActivityWordDialogBinding.inflate(layoutInflater)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContentView(R.layout.activity_word_dialog)
-        val wordEdit = findViewById<EditText>(R.id.wordEdit)
-        val translateEdit = findViewById<EditText>(R.id.translateEdit)
-        val cancel = findViewById<Button>(R.id.cancel)
-        val finish = findViewById<Button>(R.id.finish)
+        setContentView(binding.root)
+
         val word = intent.getStringExtra(IntentKeys.WORD)
         val translate = intent.getStringExtra(IntentKeys.TRANSLATE)
         val like = intent.getBooleanExtra(IntentKeys.LIKE, false)
         val id = intent.getLongExtra(IntentKeys.WORD_ID, NodeIds.WORD_ID_NOT_SET)
-        wordEdit.setText(word)
-        translateEdit.setText(translate)
+        binding.wordEdit.setText(word)
+        binding.translateEdit.setText(translate)
         // 如果是新增的，则这两个都为空，不会设置
-        cancel.setOnClickListener {
+        binding.cancel.setOnClickListener {
             finish()
         }
-        finish.setOnClickListener {
-            val word = wordEdit.text.toString().trim()
-            val translate = translateEdit.text.toString().trim()
+        binding.finish.setOnClickListener {
+            val word = binding.wordEdit.text.toString().trim()
+            val translate = binding.translateEdit.text.toString().trim()
             val intent = Intent()
             intent.putExtra(IntentKeys.WORD, word)
             intent.putExtra(IntentKeys.LIKE, like)

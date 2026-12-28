@@ -7,6 +7,8 @@ import android.widget.Button
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.sunnyweather.wordmemory.R
+import com.sunnyweather.wordmemory.databinding.BookItemBinding
+import com.sunnyweather.wordmemory.databinding.WordItemBinding
 import com.sunnyweather.wordmemory.logic.model.Book
 
 class BookAdapter(
@@ -19,28 +21,8 @@ class BookAdapter(
 
     private val books : MutableList<Book> = mutableListOf()
 
-    class ViewHolder(view: View): RecyclerView.ViewHolder(view) {
-        val bookName = view.findViewById<TextView>(R.id.bookName)
-        val bookDeleteBtn = view.findViewById<Button>(R.id.bookDeleteBtn)
-        val bookSetBtn = view.findViewById<Button>(R.id.bookSetBtn)
-        val open = view.findViewById<Button>(R.id.open)
-    }
-
-    override fun onCreateViewHolder(
-        parent: ViewGroup,
-        viewType: Int
-    ): ViewHolder {
-        val view = LayoutInflater.from(parent.context).inflate(R.layout.book_item, parent, false)
-        return ViewHolder(view)
-    }
-
-    override fun onBindViewHolder(
-        holder: ViewHolder,
-        position: Int
-    ) {
-        val book = books[position]
-
-        holder.apply {
+    inner class ViewHolder(val binding: BookItemBinding): RecyclerView.ViewHolder(binding.root) {
+        fun bind(book: Book) = with(binding) {
             bookName.text = book.name
             bookDeleteBtn.setOnClickListener { onDeleteClick(book.id) }
             bookSetBtn.setOnClickListener { onSetClick(book) }
@@ -54,8 +36,24 @@ class BookAdapter(
             }
             // 只有文件才允许在首页打开，否则打开按键必须清除
         }
-        // 使用回调函数处理改变逻辑
+    }
 
+    override fun onCreateViewHolder(
+        parent: ViewGroup,
+        viewType: Int
+    ): ViewHolder {
+        val binding = BookItemBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        // 这个方式得到的是绑定器本身，不仅有视图，还有内部的控件的引用
+        return ViewHolder(binding)
+    }
+
+    override fun onBindViewHolder(
+        holder: ViewHolder,
+        position: Int
+    ) {
+        val book = books[position]
+        holder.bind(book)
+        // 使用回调函数处理改变逻辑
     }
 
     override fun getItemCount() = books.size

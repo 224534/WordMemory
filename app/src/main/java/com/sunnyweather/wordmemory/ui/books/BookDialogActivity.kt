@@ -11,30 +11,33 @@ import androidx.appcompat.app.AppCompatActivity
 import com.sunnyweather.wordmemory.IntentKeys
 import com.sunnyweather.wordmemory.NodeIds
 import com.sunnyweather.wordmemory.R
+import com.sunnyweather.wordmemory.databinding.ActivityBookDialogBinding
 
 class BookDialogActivity : AppCompatActivity() {
+    private val binding by lazy {
+        ActivityBookDialogBinding.inflate(layoutInflater)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContentView(R.layout.activity_book_dialog)
+        setContentView(binding.root)
+
         val bookName = intent.getStringExtra(IntentKeys.BOOK_NAME) ?: ""
         val bookId = intent.getLongExtra(IntentKeys.BOOK_ID, NodeIds.BOOK_ID_NOT_SET) // 默认为-2
-        val bookEdit = findViewById<EditText>(R.id.bookEdit)
-        val cancel = findViewById<Button>(R.id.cancel)
-        val finish = findViewById<Button>(R.id.finish)
-        val radioGroup = findViewById<RadioGroup>(R.id.radioGroup)
-        radioGroup.check(R.id.file) // 默认选择文件
+
+        binding.radioGroup.check(R.id.file) // 默认选择文件
         if (bookId != NodeIds.BOOK_ID_NOT_SET) // 不是 -2，说明已经分配，不需要
-            radioGroup.visibility = View.INVISIBLE
+            binding.radioGroup.visibility = View.INVISIBLE
         if(bookName.isNotEmpty()) { // 只有非空才需要设置，如果是新建，自然不会有名字
-            bookEdit.setText(bookName)
+            binding.bookEdit.setText(bookName)
         }
-        cancel.setOnClickListener {
+        binding.cancel.setOnClickListener {
             finish() //直接退出
         }
-        finish.setOnClickListener {
-            val bookName = bookEdit.text.toString().trim()
-            val check = radioGroup.checkedRadioButtonId
+        binding.finish.setOnClickListener {
+            val bookName = binding.bookEdit.text.toString().trim()
+            val check = binding.radioGroup.checkedRadioButtonId
             val intent = Intent()
             intent.putExtra(IntentKeys.BOOK_NAME, bookName)
             intent.putExtra(IntentKeys.IS_FILE, check == R.id.file)

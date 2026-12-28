@@ -14,27 +14,26 @@ import androidx.appcompat.widget.Toolbar
 import com.sunnyweather.wordmemory.IntentKeys
 import com.sunnyweather.wordmemory.R
 import com.sunnyweather.wordmemory.Toast
+import com.sunnyweather.wordmemory.databinding.ActivityImportBinding
 import com.sunnyweather.wordmemory.makeToast
 
 class ImportActivity : AppCompatActivity() {
 
     private var deleteAll = false
 
+    private val binding by lazy {
+        ActivityImportBinding.inflate(layoutInflater)
+    }
+
     private val SEPARATOR_REGEX = Regex("[:：∶﹕]")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContentView(R.layout.activity_import)
 
-        val importEdit = findViewById<EditText>(R.id.importEdit)
-        val toolbar = findViewById<Toolbar>(R.id.toolBar)
-        val finish = findViewById<Button>(R.id.finish)
-        val export = findViewById<Button>(R.id.export)
-        val topMargin = findViewById<ImageView>(R.id.topMargin)
-        val bottomMargin =  findViewById<ImageView>(R.id.bottomMargin)
+        setContentView(binding.root)
 
-        setSupportActionBar(toolbar)
+        setSupportActionBar(binding.toolBar)
         supportActionBar?.let {
             it.title = "批量导入"
             it.setDisplayHomeAsUpEnabled(true)
@@ -43,15 +42,15 @@ class ImportActivity : AppCompatActivity() {
         val resourceId2 = resources.getIdentifier("navigation_bar_height", "dimen", "android")
         val statusBarHeight = resources.getDimensionPixelSize(resourceId1)
         val navigationBarHeight = resources.getDimensionPixelSize(resourceId2)
-        val layoutParams = topMargin.layoutParams
+        val layoutParams = binding.topMargin.layoutParams
         layoutParams.height = statusBarHeight - 20
-        topMargin.layoutParams = layoutParams
-        val params = bottomMargin.layoutParams
+        binding.topMargin.layoutParams = layoutParams
+        val params = binding.bottomMargin.layoutParams
         params.height = navigationBarHeight
-        bottomMargin.layoutParams = params
+        binding.bottomMargin.layoutParams = params
 
-        finish.setOnClickListener {
-            val input = importEdit.text.toString().trimEnd() //去除尾部空格换行
+        binding.finish.setOnClickListener {
+            val input = binding.importEdit.text.toString().trimEnd() //去除尾部空格换行
                 .replace(SEPARATOR_REGEX, "\n")
                 .replace("\r\n", "\n")
                 .replace("\r", "\n")
@@ -67,8 +66,8 @@ class ImportActivity : AppCompatActivity() {
             }
         }
 
-        export.setOnClickListener {
-            if(importEdit.text.isNotEmpty()) {
+        binding.export.setOnClickListener {
+            if(binding.importEdit.text.isNotEmpty()) {
                 AlertDialog.Builder(this).apply {
                     setTitle("确定要导入原数据吗")
                     setMessage("这将会覆盖所有已输入的内容")
@@ -77,9 +76,9 @@ class ImportActivity : AppCompatActivity() {
                     setPositiveButton ("确定") { _, _ ->
                         supportActionBar?.title = "批量修改"
                         val textNow = intent.getStringExtra(IntentKeys.TEXT_NOW) ?: ""
-                        importEdit.setText(textNow)
-                        importEdit.setSelection(textNow.length)
-                        export.visibility = View.INVISIBLE
+                        binding.importEdit.setText(textNow)
+                        binding.importEdit.setSelection(textNow.length)
+                        binding.export.visibility = View.INVISIBLE
                         deleteAll = true //全部导入后就要删去，删去操作应在点击finish后
                     }
                     show()
@@ -88,9 +87,9 @@ class ImportActivity : AppCompatActivity() {
             else {
                 supportActionBar?.title = "批量修改"
                 val textNow = intent.getStringExtra(IntentKeys.TEXT_NOW) ?: ""
-                importEdit.setText(textNow)
-                importEdit.setSelection(textNow.length)
-                export.visibility = View.INVISIBLE
+                binding.importEdit.setText(textNow)
+                binding.importEdit.setSelection(textNow.length)
+                binding.export.visibility = View.INVISIBLE
                 deleteAll = true //全部导入后就要删去，删去操作应在点击finish后
             }
         }
@@ -98,10 +97,9 @@ class ImportActivity : AppCompatActivity() {
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        val importEdit = findViewById<EditText>(R.id.importEdit)
         when(item.itemId) {
             android.R.id.home -> {
-                if(importEdit.text.isNotEmpty()) { //有输入才确定
+                if(binding.importEdit.text.isNotEmpty()) { //有输入才确定
                     AlertDialog.Builder(this).apply {
                         setTitle("确定要退出吗")
                         setMessage("这将会删除所有已输入的内容")

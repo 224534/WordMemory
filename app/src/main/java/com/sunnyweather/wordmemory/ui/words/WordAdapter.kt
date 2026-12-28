@@ -7,6 +7,9 @@ import android.widget.Button
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.sunnyweather.wordmemory.R
+import com.sunnyweather.wordmemory.databinding.ActivityBookBinding
+import com.sunnyweather.wordmemory.databinding.BookItemBinding
+import com.sunnyweather.wordmemory.databinding.WordItemBinding
 import com.sunnyweather.wordmemory.logic.model.Word
 
 class WordAdapter(
@@ -18,28 +21,8 @@ class WordAdapter(
 
     private val words = mutableListOf<Word>()
 
-    inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-        val wordText = view.findViewById<TextView>(R.id.wordText)
-        val translateText = view.findViewById<TextView>(R.id.translateText)
-        val wordDeleteBtn = view.findViewById<Button>(R.id.wordDeleteBtn)
-        val likeBtn = view.findViewById<Button>(R.id.likeBtn)
-        val wordSetBtn = view.findViewById<Button>(R.id.wordSetBtn)
-    }
-
-    override fun onCreateViewHolder(
-        parent: ViewGroup,
-        viewType: Int
-    ): ViewHolder {
-        val view = LayoutInflater.from(parent.context).inflate(R.layout.word_item, parent, false)
-        return ViewHolder(view)
-    }
-
-    override fun onBindViewHolder(
-        holder: ViewHolder,
-        position: Int
-    ) {
-        val word = words[position]
-        holder.apply {
+    inner class ViewHolder(val binding: WordItemBinding) : RecyclerView.ViewHolder(binding.root) {
+        fun bind(word: Word) = with(binding) {
             wordText.text = word.word
             translateText.text = word.translate
             if(word.like) {
@@ -51,6 +34,22 @@ class WordAdapter(
             likeBtn.setOnClickListener { onLikeClick(word.id, word.like) }
             wordSetBtn.setOnClickListener { onSetClick(word) }
         }
+    }
+
+    override fun onCreateViewHolder(
+        parent: ViewGroup,
+        viewType: Int
+    ): ViewHolder {
+        val binding = WordItemBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        return ViewHolder(binding)
+    }
+
+    override fun onBindViewHolder(
+        holder: ViewHolder,
+        position: Int
+    ) {
+        val word = words[position]
+        holder.bind(word)
     }
 
     override fun getItemCount() = words.size

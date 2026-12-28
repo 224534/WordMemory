@@ -18,6 +18,7 @@ import com.sunnyweather.wordmemory.IntentKeys
 import com.sunnyweather.wordmemory.NodeIds
 import com.sunnyweather.wordmemory.R
 import com.sunnyweather.wordmemory.Toast
+import com.sunnyweather.wordmemory.databinding.ActivityBookBinding
 import com.sunnyweather.wordmemory.getResultLauncher
 import com.sunnyweather.wordmemory.logic.model.Book
 import com.sunnyweather.wordmemory.makeToast
@@ -25,7 +26,11 @@ import com.sunnyweather.wordmemory.ui.home.MainActivity
 import com.sunnyweather.wordmemory.ui.words.WordActivity
 
 class BookActivity : AppCompatActivity() {
-    val viewModel by lazy {
+
+    private val binding by lazy {
+        ActivityBookBinding.inflate(layoutInflater)
+    }
+    private val viewModel by lazy {
         val bookId = intent.getLongExtra(IntentKeys.BOOK_ID, NodeIds.BOOK_ID_NOT_SET)
         // 这个值必须传入，否则就要报错
         val name = intent.getStringExtra(IntentKeys.BOOK_NAME) ?: ""
@@ -40,24 +45,17 @@ class BookActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContentView(R.layout.activity_book)
-        val recyclerView = findViewById<RecyclerView>(R.id.BookRecyclerView)
-        val toolBar = findViewById<Toolbar>(R.id.BookToolBar)
-        val addBook = findViewById<Button>(R.id.addBook)
-        val searchEdit = findViewById<EditText>(R.id.searchEdit)
-        val searchBtn = findViewById<Button>(R.id.search)
-        val topMargin = findViewById<ImageView>(R.id.topMargin)
-        val bottomMargin =  findViewById<ImageView>(R.id.bottomMargin)
+        setContentView(binding.root)
 
         val layoutManager = LinearLayoutManager(this)
-        recyclerView.layoutManager = layoutManager
+        binding.recyclerView.layoutManager = layoutManager
         adapter = BookAdapter(
             onDeleteClick = { bookId -> deleteBook(bookId) },
             onSetClick = { book -> setBook(book) },
             onOpenClick = { book -> openBook(book) },
             onItemClick = { book -> openItem(book) },
         )
-        recyclerView.adapter = adapter
+        binding.recyclerView.adapter = adapter
 
         if(!viewModel.isInitialized) {
             viewModel.loadBooks() // 加载数据源
@@ -67,7 +65,7 @@ class BookActivity : AppCompatActivity() {
             adapter.updateBooks(books, viewModel.searchMessage)
         }
 
-        setSupportActionBar(toolBar)
+        setSupportActionBar(binding.toolBar)
         supportActionBar?.let {
             it.setDisplayHomeAsUpEnabled(true)
             it.title = viewModel.name
@@ -76,12 +74,12 @@ class BookActivity : AppCompatActivity() {
         val resourceId2 = resources.getIdentifier("navigation_bar_height", "dimen", "android")
         val statusBarHeight = resources.getDimensionPixelSize(resourceId1)
         val navigationBarHeight = resources.getDimensionPixelSize(resourceId2)
-        val layoutParams = topMargin.layoutParams
+        val layoutParams = binding.topMargin.layoutParams
         layoutParams.height = statusBarHeight - 20
-        topMargin.layoutParams = layoutParams
-        val params = bottomMargin.layoutParams
+        binding.topMargin.layoutParams = layoutParams
+        val params = binding.bottomMargin.layoutParams
         params.height = navigationBarHeight
-        bottomMargin.layoutParams = params
+        binding.bottomMargin.layoutParams = params
 
         setResultLauncher = getResultLauncher { data ->
             // 修改book名字
@@ -100,7 +98,7 @@ class BookActivity : AppCompatActivity() {
                 viewModel.insertBookItem(name, isFile)
             }
         }
-        addBook.setOnClickListener {
+        binding.addBook.setOnClickListener {
             if(!viewModel.like) {
                 val intent = Intent(this, BookDialogActivity::class.java)
                 addResultLauncher.launch(intent)
@@ -112,8 +110,8 @@ class BookActivity : AppCompatActivity() {
             }
         }
 
-        searchBtn.setOnClickListener {
-            val search = searchEdit.text.toString().trim()
+        binding.searchBtn.setOnClickListener {
+            val search = binding.searchEdit.text.toString().trim()
             viewModel.setSearchMsg(search)
         }
 
