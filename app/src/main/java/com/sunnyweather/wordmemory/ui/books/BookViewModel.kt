@@ -1,4 +1,4 @@
-package com.sunnyweather.wordmemory.ui.person
+package com.sunnyweather.wordmemory.ui.books
 
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
@@ -63,39 +63,6 @@ class BookViewModel(
             Repository.deleteBook(id)
         }
     }
-
-//    fun insertBookItem(bookName: String) {
-//        viewModelScope.launch(Dispatchers.IO) {
-//            // 数据库自动分配IO线程，不需要切换
-//            Repository.insertBookItem(bookName)
-//            // 虽然是挂起函数，但是没有异步执行的逻辑，在同一个协程作用域中仍然会顺序执行
-//            booksValue = Repository.getBookItem()
-//            _books.postValue(booksValue)
-//        }
-//    }
-//
-//    fun updateBookNameById(bookId: Long, name: String) {
-//        viewModelScope.launch(Dispatchers.IO) {
-//            // 先更新ui，防止界面更新延迟
-//            val index = booksValue.booksList.indexOfFirst { it.id == bookId }
-//            if(index != -1) {
-//                booksValue.booksList[index].name = name
-//                _books.postValue(booksValue)
-//            }
-//            // 最后更新数据库
-//            Repository.updateBookNameById(bookId, name)
-//        }
-//    }
-//
-//    fun deleteBookItem(book: Book) {
-//        viewModelScope.launch(Dispatchers.IO) {
-//            // 先更新ui，防止界面更新延迟
-//            booksValue.booksList.removeAll { it.id == book.id }
-//            _books.postValue(booksValue)
-//            // 最后更新数据库
-//            Repository.deleteBookItem(book)
-//        }
-//    }
 
     fun setSearchMsg(search: String) {
         // 用于设置搜索的信息，并且刷新

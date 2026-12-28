@@ -1,4 +1,4 @@
-package com.sunnyweather.wordmemory.ui.person
+package com.sunnyweather.wordmemory.ui.words
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider

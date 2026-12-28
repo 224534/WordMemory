@@ -1,4 +1,4 @@
-package com.sunnyweather.wordmemory.ui.person
+package com.sunnyweather.wordmemory.ui.books
 
 import android.view.LayoutInflater
 import android.view.View

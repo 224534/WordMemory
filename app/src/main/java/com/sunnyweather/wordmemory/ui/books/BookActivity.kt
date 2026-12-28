@@ -1,7 +1,6 @@
-package com.sunnyweather.wordmemory.ui.person
+package com.sunnyweather.wordmemory.ui.books
 
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.view.MenuItem
 import android.widget.Button
@@ -9,47 +8,35 @@ import android.widget.EditText
 import android.widget.ImageView
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultLauncher
-import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.sunnyweather.wordmemory.MyApplication
+import com.sunnyweather.wordmemory.IntentKeys
+import com.sunnyweather.wordmemory.NodeIds
 import com.sunnyweather.wordmemory.R
+import com.sunnyweather.wordmemory.Toast
 import com.sunnyweather.wordmemory.getResultLauncher
 import com.sunnyweather.wordmemory.logic.model.Book
 import com.sunnyweather.wordmemory.makeToast
 import com.sunnyweather.wordmemory.ui.home.MainActivity
+import com.sunnyweather.wordmemory.ui.words.WordActivity
 
 class BookActivity : AppCompatActivity() {
-
-    class BookViewmodelFactory(
-        private val bookId: Long,
-        private val name: String,
-        private val like: Boolean,
-        ) : ViewModelProvider.Factory {
-        @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return BookViewModel(bookId, name, like) as T
-        }
-    }
-
     val viewModel by lazy {
-        val bookId = intent.getLongExtra("book_id", MyApplication.BOOK_NOT_ENOUGH)
+        val bookId = intent.getLongExtra(IntentKeys.BOOK_ID, NodeIds.BOOK_ID_NOT_SET)
         // 这个值必须传入，否则就要报错
-        val name = intent.getStringExtra("book_name") ?: ""
-        val like = intent.getBooleanExtra("like", false)
-        ViewModelProvider(this, BookViewmodelFactory(bookId, name, like))[BookViewModel::class.java]
+        val name = intent.getStringExtra(IntentKeys.BOOK_NAME) ?: ""
+        val like = intent.getBooleanExtra(IntentKeys.LIKE, false)
+        ViewModelProvider(this, BookViewModelFactory(bookId, name, like))[BookViewModel::class.java]
     }
 
     lateinit var adapter: BookAdapter
 
     lateinit var setResultLauncher: ActivityResultLauncher<Intent>
 
-    @RequiresApi(Build.VERSION_CODES.O)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -98,8 +85,8 @@ class BookActivity : AppCompatActivity() {
 
         setResultLauncher = getResultLauncher { data ->
             // 修改book名字
-            val bookName = data.getStringExtra("book_name")
-            val bookId = data.getLongExtra("book_id", MyApplication.BOOK_NOT_ENOUGH)
+            val bookName = data.getStringExtra(IntentKeys.BOOK_NAME)
+            val bookId = data.getLongExtra(IntentKeys.BOOK_ID, NodeIds.BOOK_ID_NOT_SET)
             if(bookName != null) {
                 viewModel.renameBookItem(bookId, bookName)
             }
@@ -107,8 +94,8 @@ class BookActivity : AppCompatActivity() {
 
         val addResultLauncher = getResultLauncher { data ->
             // 新建目录项，需要显示说明是新建目录还是文件
-            val name = data.getStringExtra("book_name") ?: ""
-            val isFile = data.getBooleanExtra("is_file", false)
+            val name = data.getStringExtra(IntentKeys.BOOK_NAME) ?: ""
+            val isFile = data.getBooleanExtra(IntentKeys.IS_FILE, false)
             if(name.isNotEmpty()) {
                 viewModel.insertBookItem(name, isFile)
             }
@@ -121,7 +108,7 @@ class BookActivity : AppCompatActivity() {
                 //startActivity(intent)
             }
             else {
-                "请前往单词本添加".makeToast(tag = MyApplication.TO_BOOK_ADD_TAG)
+                "请前往单词本添加".makeToast(tag = Toast.TO_BOOK_ADD_TAG)
             }
         }
 
@@ -155,17 +142,17 @@ class BookActivity : AppCompatActivity() {
 
     fun setBook(book: Book) {
         val intent = Intent(this, BookDialogActivity::class.java)
-        intent.putExtra("book_name", book.name)
-        intent.putExtra("book_id", book.id)
+        intent.putExtra(IntentKeys.BOOK_NAME, book.name)
+        intent.putExtra(IntentKeys.BOOK_ID, book.id)
         setResultLauncher.launch(intent)
         //更改数据在onResult部分
     }
 
     fun openBook(book: Book) {
         val intent = Intent(this, MainActivity::class.java)
-        intent.putExtra("book_id", book.id)
-        intent.putExtra("book_name", book.name)
-        intent.putExtra("like", viewModel.like)
+        intent.putExtra(IntentKeys.BOOK_ID, book.id)
+        intent.putExtra(IntentKeys.BOOK_NAME, book.name)
+        intent.putExtra(IntentKeys.LIKE, viewModel.like)
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK //清除所有其他页面
         startActivity(intent)
         finish()
@@ -175,9 +162,9 @@ class BookActivity : AppCompatActivity() {
         val intent =
             if(book.isFile) Intent(this, WordActivity::class.java) // 文件直接跳转单次界面
             else Intent(this, BookActivity::class.java)
-        intent.putExtra("book_id", book.id)
-        intent.putExtra("book_name", book.name)
-        intent.putExtra("like", viewModel.like)
+        intent.putExtra(IntentKeys.BOOK_ID, book.id)
+        intent.putExtra(IntentKeys.BOOK_NAME, book.name)
+        intent.putExtra(IntentKeys.LIKE, viewModel.like)
         startActivity(intent)
     }
 
@@ -190,8 +177,8 @@ class BookActivity : AppCompatActivity() {
         super.onActivityResult(requestCode, resultCode, data, caller)
         when(requestCode) {
             1 -> if(resultCode == RESULT_OK && data != null) {
-                val bookName = data.getStringExtra("book_name")
-                val bookId = data.getLongExtra("book_id", 0)
+                val bookName = data.getStringExtra(IntentKeys.BOOK_NAME)
+                val bookId = data.getLongExtra(IntentKeys.BOOK_ID, 0)
                 val book = viewModel.getBookById(bookId)
                 if(bookName != null) {
                     book.name = bookName

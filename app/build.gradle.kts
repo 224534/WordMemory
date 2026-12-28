@@ -1,7 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
-    id("kotlin-kapt")
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -40,6 +40,15 @@ android {
             isIncludeAndroidResources = true
         }
     }
+    buildFeatures {
+        viewBinding = true
+    }
+}
+
+ksp {
+    // Room 导出 schema，后续迁移有据可查
+    arg("room.schemaLocation", "$projectDir/schemas")
+    arg("room.generateKotlin", "true")
 }
 
 dependencies {
@@ -59,11 +68,10 @@ dependencies {
     implementation("androidx.recyclerview:recyclerview:1.3.2")
     implementation("androidx.lifecycle:lifecycle-livedata-ktx:2.9.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.9.1")
-    implementation ("androidx.lifecycle:lifecycle-process:2.9.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
     implementation ("androidx.room:room-runtime:2.7.2")
     implementation ("androidx.room:room-ktx:2.7.2")
     implementation ("com.github.bumptech.glide:glide:4.16.0")
-    kapt ("androidx.room:room-compiler:2.7.2")
+    ksp(libs.room.compiler)
 }

@@ -5,8 +5,10 @@ import android.widget.Button
 import android.widget.EditText
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import com.sunnyweather.wordmemory.IntentKeys
 import com.sunnyweather.wordmemory.MyApplication
 import com.sunnyweather.wordmemory.R
+import com.sunnyweather.wordmemory.ui.ImportActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -38,7 +40,7 @@ class ImportActivityTest {
             ApplicationProvider.getApplicationContext(),
             ImportActivity::class.java
         )
-        if (textNow != null) intent.putExtra("text_now", textNow)
+        if (textNow != null) intent.putExtra(IntentKeys.TEXT_NOW, textNow)
         return ActivityScenario.launch(intent)
     }
 
@@ -55,8 +57,8 @@ class ImportActivityTest {
 
             val result = shadowOf(activity).resultIntent
             assertNotNull(result)
-            assertEquals("apple\n苹果", result!!.getStringExtra("import_text"))
-            assertFalse(result.getBooleanExtra("delete_all", true))
+            assertEquals("apple\n苹果", result!!.getStringExtra(IntentKeys.IMPORT_TEXT))
+            assertFalse(result.getBooleanExtra(IntentKeys.DELETE_ALL, true))
             assertTrue(activity.isFinishing)
         }
     }
@@ -70,7 +72,7 @@ class ImportActivityTest {
 
             assertEquals(
                 "a\nb\nc\nd",
-                shadowOf(activity).resultIntent?.getStringExtra("import_text")
+                shadowOf(activity).resultIntent?.getStringExtra(IntentKeys.IMPORT_TEXT)
             )
         }
     }
@@ -82,7 +84,7 @@ class ImportActivityTest {
             activity.clickFinish()
             assertEquals(
                 "apple\n苹果",
-                shadowOf(activity).resultIntent?.getStringExtra("import_text")
+                shadowOf(activity).resultIntent?.getStringExtra(IntentKeys.IMPORT_TEXT)
             )
         }
 
@@ -91,7 +93,7 @@ class ImportActivityTest {
             activity.clickFinish()
             assertEquals(
                 "banana\n香蕉",
-                shadowOf(activity).resultIntent?.getStringExtra("import_text")
+                shadowOf(activity).resultIntent?.getStringExtra(IntentKeys.IMPORT_TEXT)
             )
         }
     }
@@ -105,7 +107,7 @@ class ImportActivityTest {
 
             assertEquals(
                 "apple\n苹果",
-                shadowOf(activity).resultIntent?.getStringExtra("import_text")
+                shadowOf(activity).resultIntent?.getStringExtra(IntentKeys.IMPORT_TEXT)
             )
         }
     }
@@ -149,8 +151,8 @@ class ImportActivityTest {
 
             val result = shadowOf(activity).resultIntent
             assertNotNull(result)
-            assertEquals("a\nb", result!!.getStringExtra("import_text"))
-            assertTrue(result.getBooleanExtra("delete_all", false))
+            assertEquals("a\nb", result!!.getStringExtra(IntentKeys.IMPORT_TEXT))
+            assertTrue(result.getBooleanExtra(IntentKeys.DELETE_ALL, false))
         }
     }
 }

@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
+import com.sunnyweather.wordmemory.logic.AppDatabase
 import com.sunnyweather.wordmemory.logic.model.Book
 import com.sunnyweather.wordmemory.logic.model.Word
 import kotlinx.coroutines.runBlocking

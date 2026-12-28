@@ -18,8 +18,8 @@ interface WordsDao {
     @Update
     suspend fun updateWord(word: Word)
 
-    @Query("update words set isLiked = :isLiked where id = :id")
-    suspend fun setLike(id: Long, isLiked: Boolean)
+    @Query("update words set `like` = :like where id = :id")
+    suspend fun setLike(id: Long, like: Boolean)
 
     @Query("delete from words where id = :id")
     suspend fun deleteWord(id: Long)
@@ -30,7 +30,7 @@ interface WordsDao {
     @Query("select * from words where ownerId = :ownerId order by id")
     suspend fun getWordsFromBook(ownerId: Long): MutableList<Word>
 
-    @Query("select * from words where ownerId = :ownerId and isLiked = 1 order by id")
+    @Query("select * from words where ownerId = :ownerId and `like` = 1 order by id")
     suspend fun getLikedWordsFromBook(ownerId: Long): MutableList<Word>
 
 

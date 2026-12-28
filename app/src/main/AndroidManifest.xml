@@ -14,29 +14,21 @@
         android:theme="@style/Theme.WordMemory"
         tools:targetApi="31">
         <activity
-            android:name=".ui.person.ImportActivity"
-            android:exported="false" />
-        <!--activity
-            android:name=".ui.person.NewWordActivity"
-            android:exported="false"
-            android:theme="@style/MyDialogTheme" />
-        <activity
-            android:name=".ui.person.NewBookActivity"
-            android:exported="false"
-            android:theme="@style/MyDialogTheme" /-->
-        <activity
-            android:name=".ui.person.WordDialogActivity"
-            android:exported="false"
-            android:theme="@style/MyDialogTheme" />
-        <activity
-            android:name=".ui.person.BookDialogActivity"
-            android:exported="false"
-            android:theme="@style/MyDialogTheme" />
-        <activity
-            android:name=".ui.person.WordActivity"
+            android:name=".ui.ImportActivity"
             android:exported="false" />
         <activity
-            android:name=".ui.person.BookActivity"
+            android:name=".ui.words.WordDialogActivity"
+            android:exported="false"
+            android:theme="@style/MyDialogTheme" />
+        <activity
+            android:name=".ui.books.BookDialogActivity"
+            android:exported="false"
+            android:theme="@style/MyDialogTheme" />
+        <activity
+            android:name=".ui.words.WordActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.books.BookActivity"
             android:exported="false" />
         <activity
             android:name=".ui.home.MainActivity"

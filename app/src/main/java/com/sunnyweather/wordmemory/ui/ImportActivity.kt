@@ -1,4 +1,4 @@
-package com.sunnyweather.wordmemory.ui.person
+package com.sunnyweather.wordmemory.ui
 
 import android.content.Intent
 import android.os.Bundle
@@ -11,13 +11,16 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
-import com.sunnyweather.wordmemory.MyApplication
+import com.sunnyweather.wordmemory.IntentKeys
 import com.sunnyweather.wordmemory.R
+import com.sunnyweather.wordmemory.Toast
 import com.sunnyweather.wordmemory.makeToast
 
 class ImportActivity : AppCompatActivity() {
 
     private var deleteAll = false
+
+    private val SEPARATOR_REGEX = Regex("[:：∶﹕]")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,16 +52,16 @@ class ImportActivity : AppCompatActivity() {
 
         finish.setOnClickListener {
             val input = importEdit.text.toString().trimEnd() //去除尾部空格换行
-                .replace(Regex("[:：∶﹕]"), "\n")
+                .replace(SEPARATOR_REGEX, "\n")
                 .replace("\r\n", "\n")
                 .replace("\r", "\n")
             if(input.count{it == '\n' } % 2 == 0) { //去掉末尾换行后换行为偶数，说明总行数为奇数，输入格式错误
-                "输入格式错误，请检查输入格式".makeToast(tag = MyApplication.CHECK_FORMAT_TAG)
+                "输入格式错误，请检查输入格式".makeToast(tag = Toast.CHECK_FORMAT_TAG)
             }
             else {
                 val intent = Intent()
-                intent.putExtra("import_text", input)
-                intent.putExtra("delete_all", deleteAll)
+                intent.putExtra(IntentKeys.IMPORT_TEXT, input)
+                intent.putExtra(IntentKeys.DELETE_ALL, deleteAll)
                 setResult(RESULT_OK, intent)
                 finish()
             }
@@ -73,7 +76,7 @@ class ImportActivity : AppCompatActivity() {
                     setNegativeButton ("取消") { _, _ -> }
                     setPositiveButton ("确定") { _, _ ->
                         supportActionBar?.title = "批量修改"
-                        val textNow = intent.getStringExtra("text_now") ?: ""
+                        val textNow = intent.getStringExtra(IntentKeys.TEXT_NOW) ?: ""
                         importEdit.setText(textNow)
                         importEdit.setSelection(textNow.length)
                         export.visibility = View.INVISIBLE
@@ -84,7 +87,7 @@ class ImportActivity : AppCompatActivity() {
             }
             else {
                 supportActionBar?.title = "批量修改"
-                val textNow = intent.getStringExtra("text_now") ?: ""
+                val textNow = intent.getStringExtra(IntentKeys.TEXT_NOW) ?: ""
                 importEdit.setText(textNow)
                 importEdit.setSelection(textNow.length)
                 export.visibility = View.INVISIBLE

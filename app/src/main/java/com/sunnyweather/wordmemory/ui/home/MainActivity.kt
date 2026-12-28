@@ -23,14 +23,16 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.google.android.material.navigation.NavigationView
-import com.sunnyweather.wordmemory.MyApplication
+import com.sunnyweather.wordmemory.IntentKeys
+import com.sunnyweather.wordmemory.NodeIds
 import com.sunnyweather.wordmemory.R
+import com.sunnyweather.wordmemory.Toast
 import com.sunnyweather.wordmemory.getBitmapFromUri
 import com.sunnyweather.wordmemory.getResultLauncher
 import com.sunnyweather.wordmemory.logic.ImageStoreManager
 import com.sunnyweather.wordmemory.logic.Repository
 import com.sunnyweather.wordmemory.makeToast
-import com.sunnyweather.wordmemory.ui.person.BookActivity
+import com.sunnyweather.wordmemory.ui.books.BookActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -38,7 +40,7 @@ import kotlinx.coroutines.withContext
 class MainActivity : AppCompatActivity() {
 
     val viewModel by lazy {
-        ViewModelProvider(this).get(MainViewModel::class.java)
+        ViewModelProvider(this)[MainViewModel::class.java]
     }
 
     companion object {
@@ -113,8 +115,8 @@ class MainActivity : AppCompatActivity() {
         layoutParams.height = statusBarHeight - 20
         topMargin.layoutParams = layoutParams
 
-        viewModel.bookId = intent.getLongExtra("book_id", MyApplication.BOOK_NOT_ENOUGH)
-        if(viewModel.bookId == MyApplication.BOOK_NOT_ENOUGH) {
+        viewModel.bookId = intent.getLongExtra(IntentKeys.BOOK_ID, NodeIds.BOOK_ID_NOT_SET)
+        if(viewModel.bookId == NodeIds.BOOK_ID_NOT_SET) {
             translate.text = "打开一个文件"
         }
         else {
@@ -122,11 +124,11 @@ class MainActivity : AppCompatActivity() {
             if(!viewModel.isInitialized) {
 
                 // 加载viewModel中的数据
-                val like = intent.getBooleanExtra("like", false)
+                val like = intent.getBooleanExtra(IntentKeys.LIKE, false)
                 if(like) viewModel.mode = viewModel.mode xor MODE_LIKE
                 // 只在首次加载时设置收藏
 
-                viewModel.bookName = intent.getStringExtra("book_name") ?: ""
+                viewModel.bookName = intent.getStringExtra(IntentKeys.BOOK_NAME) ?: ""
 
                 lifecycleScope.launch {
                     viewModel.loadWordsList()
@@ -182,16 +184,16 @@ class MainActivity : AppCompatActivity() {
 
         navigationView.setNavigationItemSelectedListener { menuItem ->
             val intent = Intent(this, BookActivity::class.java)
-            intent.putExtra("book_id", MyApplication.ROOT)
+            intent.putExtra(IntentKeys.BOOK_ID, NodeIds.ROOT)
             // 设置根目录为0号
             when(menuItem.itemId) {
                 R.id.book -> {
-                    intent.putExtra("book_name", "我的单词本")
-                    intent.putExtra("like", false)
+                    intent.putExtra(IntentKeys.BOOK_NAME, "我的单词本")
+                    intent.putExtra(IntentKeys.LIKE, false)
                 }
                 R.id.like -> {
-                    intent.putExtra("book_name", "我的收藏")
-                    intent.putExtra("like", true)
+                    intent.putExtra(IntentKeys.BOOK_NAME, "我的收藏")
+                    intent.putExtra(IntentKeys.LIKE, true)
                 }
             }
             startActivity(intent)
@@ -207,7 +209,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     // 重新设置展示单词本，表示切换模式
-    fun reSetWordsShow(resetMode: Int) {
+    fun resetWordsShow(resetMode: Int) {
         setTitle()
         if(resetMode == MODE_RANDOM) {
             // 只有当改变是否随机时，才需要重新设置展示单词表
@@ -260,7 +262,7 @@ class MainActivity : AppCompatActivity() {
 
         last.setOnClickListener {
             if(viewModel.positionNow == 0) { //已经是第一个
-                "没有上一个了".makeToast(tag = MyApplication.NO_LAST_TAG)
+                "没有上一个了".makeToast(tag = Toast.NO_LAST_TAG)
             }
             else {
                 viewModel.positionNow--
@@ -270,7 +272,7 @@ class MainActivity : AppCompatActivity() {
 
         next.setOnClickListener {
             if(viewModel.positionNow == viewModel.wordsShow.size - 1) { //已经是最后一个
-                "没有下一个了".makeToast(tag = MyApplication.NO_NEXT_TAG)
+                "没有下一个了".makeToast(tag = Toast.NO_NEXT_TAG)
             }
             else {
                 viewModel.positionNow++
@@ -309,11 +311,11 @@ class MainActivity : AppCompatActivity() {
                     setItemText(viewModel.positionNow)
                 }
                 else {
-                    "请输入正确的位置".makeToast(tag = MyApplication.INPUT_RIGHT_PLACE_TAG)
+                    "请输入正确的位置".makeToast(tag = Toast.INPUT_RIGHT_PLACE_TAG)
                 }
             }
             else {
-                "请输入正确的位置".makeToast(tag = MyApplication.INPUT_RIGHT_PLACE_TAG)
+                "请输入正确的位置".makeToast(tag = Toast.INPUT_RIGHT_PLACE_TAG)
             }
         }
     }
@@ -389,13 +391,13 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
-        if(viewModel.bookId != MyApplication.BOOK_NOT_ENOUGH) { // 只有在已经打开的时候才会判定
+        if(viewModel.bookId != NodeIds.BOOK_ID_NOT_SET) { // 只有在已经打开的时候才会判定
             lifecycleScope.launch {
                 val isExist = Repository.checkBookExist(viewModel.bookId)
                 if(!isExist) {
                     viewModel.clearAll()
                     // 防止内存泄露，清除全部信息
-                    intent.removeExtra("book_id")
+                    intent.removeExtra(IntentKeys.BOOK_ID)
                     recreate()
                 }
             }
@@ -407,7 +409,7 @@ class MainActivity : AppCompatActivity() {
         if(menu != null) {
             val memoryOrNot = menu.findItem(R.id.memoryOrNot)
             val randomOrNot = menu.findItem(R.id.randomOrNot)
-            if(viewModel.bookId != MyApplication.BOOK_NOT_ENOUGH) {
+            if(viewModel.bookId != NodeIds.BOOK_ID_NOT_SET) {
                 if(viewModel.mode and MODE_MEMORY == 0)
                     memoryOrNot.title = "切换为默写模式"
                 else
@@ -429,7 +431,7 @@ class MainActivity : AppCompatActivity() {
                 drawerLayout.openDrawer(GravityCompat.START)
             }
             R.id.memoryOrNot -> { //切换是否背诵
-                if(viewModel.bookId != MyApplication.BOOK_NOT_ENOUGH) {
+                if(viewModel.bookId != NodeIds.BOOK_ID_NOT_SET) {
                     wordEdit.isSaveEnabled = false //暂时去除可保存状态
                     viewModel.mode = viewModel.mode xor MODE_MEMORY
                     viewModel.clearChangeable()
@@ -437,11 +439,11 @@ class MainActivity : AppCompatActivity() {
 
                     invalidateOptionsMenu()
                     // 刷新菜单显示
-                    reSetWordsShow(MODE_MEMORY)
+                    resetWordsShow(MODE_MEMORY)
                 }
             }
             R.id.randomOrNot -> { //切换是否随机
-                if(viewModel.bookId != MyApplication.BOOK_NOT_ENOUGH) {
+                if(viewModel.bookId != NodeIds.BOOK_ID_NOT_SET) {
                     wordEdit.isSaveEnabled = false //暂时去除可保存状态
                     viewModel.mode = viewModel.mode xor MODE_RANDOM
                     viewModel.clearChangeable()
@@ -449,7 +451,7 @@ class MainActivity : AppCompatActivity() {
 
                     invalidateOptionsMenu()
                     // 刷新菜单显示
-                    reSetWordsShow(MODE_RANDOM)
+                    resetWordsShow(MODE_RANDOM)
                 }
             }
         }

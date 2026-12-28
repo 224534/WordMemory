@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
+import com.sunnyweather.wordmemory.logic.AppDatabase
 import com.sunnyweather.wordmemory.logic.model.Book
 import com.sunnyweather.wordmemory.logic.model.Word
 import kotlinx.coroutines.runBlocking
@@ -59,7 +60,7 @@ class WordsDaoTest {
         val saved = wordsDao.getWordsFromBook(bookA).single()
         assertEquals("apple", saved.word)
         assertEquals("苹果", saved.translate)
-        assertFalse(saved.isLiked)
+        assertFalse(saved.like)
     }
 
     @Test
@@ -106,7 +107,7 @@ class WordsDaoTest {
         val liked = wordsDao.getLikedWordsFromBook(bookA)
 
         assertEquals(listOf("b", "c"), liked.map { it.word })
-        assertTrue(liked.all { it.isLiked })
+        assertTrue(liked.all { it.like })
     }
 
     @Test
@@ -117,8 +118,8 @@ class WordsDaoTest {
         wordsDao.setLike(a, true)
 
         val saved = wordsDao.getWordsFromBook(bookA)
-        assertTrue(saved.first { it.id == a }.isLiked)
-        assertFalse(saved.first { it.id == b }.isLiked)
+        assertTrue(saved.first { it.id == a }.like)
+        assertFalse(saved.first { it.id == b }.like)
     }
 
     @Test
@@ -126,13 +127,13 @@ class WordsDaoTest {
         val id = wordsDao.insertWord(Word(0, bookA, "a", "甲", false))
         val saved = wordsDao.getWordsFromBook(bookA).single()
 
-        wordsDao.updateWord(saved.copy(word = "abc", translate = "甲乙丙", isLiked = true))
+        wordsDao.updateWord(saved.copy(word = "abc", translate = "甲乙丙", like = true))
 
         val updated = wordsDao.getWordsFromBook(bookA).single()
         assertEquals(id, updated.id)
         assertEquals("abc", updated.word)
         assertEquals("甲乙丙", updated.translate)
-        assertTrue(updated.isLiked)
+        assertTrue(updated.like)
     }
 
     @Test

@@ -1,4 +1,4 @@
-package com.sunnyweather.wordmemory.ui.person
+package com.sunnyweather.wordmemory.ui.words
 
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
@@ -63,7 +63,7 @@ class WordViewModel(
                     // 另外两个id属于不可变量，不需要改
                     it.word = word.word
                     it.translate = word.translate
-                    it.isLiked = word.isLiked
+                    it.like = word.like
                 }
             }
             refreshIO()
@@ -71,22 +71,22 @@ class WordViewModel(
         }
     }
 
-    fun setLike(id: Long, isLiked: Boolean) {
+    fun setLike(id: Long, like: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
             words.forEach {
                 if(it.id == id) {
-                    it.isLiked = isLiked
+                    it.like = like
                 }
             }
             refreshIO()
-            Repository.setLike(id, isLiked)
+            Repository.setLike(id, like)
         }
     }
 
-    fun insertWord(word: String, translate: String, isLiked: Boolean) {
+    fun insertWord(word: String, translate: String, like: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
-            val newWordId = Repository.insertWord(Word(0, bookId, word, translate, isLiked))
-            val newWord = Word(newWordId, bookId, word, translate, isLiked)
+            val newWordId = Repository.insertWord(Word(0, bookId, word, translate, like))
+            val newWord = Word(newWordId, bookId, word, translate, like)
             words.add(newWord)
             refreshIO()
         }

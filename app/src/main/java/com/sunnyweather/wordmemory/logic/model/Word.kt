@@ -34,7 +34,7 @@ data class Word(
     val ownerId : Long,
     var word: String = "",
     var translate: String = "",
-    var isLiked: Boolean = false
+    var like: Boolean = false
     // 注意，由于sql语句中like是保留字，因此这个变量不能命名为like
 )
 

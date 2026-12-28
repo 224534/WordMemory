@@ -1,10 +1,12 @@
-package com.sunnyweather.wordmemory.logic.dao
+package com.sunnyweather.wordmemory.logic
 
 import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.sunnyweather.wordmemory.logic.dao.BooksDao
+import com.sunnyweather.wordmemory.logic.dao.WordsDao
 import com.sunnyweather.wordmemory.logic.model.Book
 import com.sunnyweather.wordmemory.logic.model.Word
 

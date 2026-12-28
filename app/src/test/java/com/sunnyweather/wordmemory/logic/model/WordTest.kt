@@ -16,7 +16,7 @@ class WordTest {
         assertEquals(10L, word.ownerId)
         assertEquals("", word.word)
         assertEquals("", word.translate)
-        assertFalse(word.isLiked)
+        assertFalse(word.like)
     }
 
     @Test
@@ -28,7 +28,7 @@ class WordTest {
         assertEquals("banana", copied.word)
         assertEquals(1L, copied.id)
         assertEquals(2L, copied.ownerId)
-        assertTrue(copied.isLiked)
+        assertTrue(copied.like)
     }
 
     @Test
@@ -37,11 +37,11 @@ class WordTest {
 
         word.word = "dog"
         word.translate = "狗"
-        word.isLiked = true
+        word.like = true
 
         assertEquals("dog", word.word)
         assertEquals("狗", word.translate)
-        assertTrue(word.isLiked)
+        assertTrue(word.like)
     }
 
     @Test

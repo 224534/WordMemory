@@ -1,4 +1,4 @@
-package com.sunnyweather.wordmemory.ui.person
+package com.sunnyweather.wordmemory.ui.words
 
 import android.view.LayoutInflater
 import android.view.View
@@ -42,13 +42,13 @@ class WordAdapter(
         holder.apply {
             wordText.text = word.word
             translateText.text = word.translate
-            if(word.isLiked) {
+            if(word.like) {
                 likeBtn.setBackgroundResource(R.drawable.liked)
             }
             else likeBtn.setBackgroundResource(R.drawable.like)
 
             wordDeleteBtn.setOnClickListener { onDeleteClick(word.id) }
-            likeBtn.setOnClickListener { onLikeClick(word.id, word.isLiked) }
+            likeBtn.setOnClickListener { onLikeClick(word.id, word.like) }
             wordSetBtn.setOnClickListener { onSetClick(word) }
         }
     }

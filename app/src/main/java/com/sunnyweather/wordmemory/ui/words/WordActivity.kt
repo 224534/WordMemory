@@ -1,4 +1,4 @@
-package com.sunnyweather.wordmemory.ui.person
+package com.sunnyweather.wordmemory.ui.words
 
 import android.content.Intent
 import android.os.Bundle
@@ -11,19 +11,23 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultLauncher
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.Toolbar
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.sunnyweather.wordmemory.IntentKeys
+import com.sunnyweather.wordmemory.NodeIds
 import com.sunnyweather.wordmemory.R
 import com.sunnyweather.wordmemory.getResultLauncher
 import com.sunnyweather.wordmemory.logic.model.Word
+import com.sunnyweather.wordmemory.ui.ImportActivity
 
 class WordActivity : AppCompatActivity() {
 
     val viewModel by lazy {
-        val bookId = intent.getLongExtra("book_id", 0)
-        val like = intent.getBooleanExtra("like", false)
-        val bookName = intent.getStringExtra("book_name") ?: ""
+        val bookId = intent.getLongExtra(IntentKeys.BOOK_ID, 0)
+        val like = intent.getBooleanExtra(IntentKeys.LIKE, false)
+        val bookName = intent.getStringExtra(IntentKeys.BOOK_NAME) ?: ""
         ViewModelProvider(this, WordViewModelFactory(bookId, bookName, like))[WordViewModel::class.java]
     }
 
@@ -33,7 +37,7 @@ class WordActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_word)
-        val toolBar = findViewById<androidx.appcompat.widget.Toolbar>(R.id.WordToolBar)
+        val toolBar = findViewById<Toolbar>(R.id.WordToolBar)
         val recyclerView = findViewById<RecyclerView>(R.id.WordRecyclerView)
         val addWord = findViewById<Button>(R.id.addWord)
         val batchImport = findViewById<Button>(R.id.batchImport)
@@ -78,20 +82,20 @@ class WordActivity : AppCompatActivity() {
         }
 
         setResultLauncher = getResultLauncher { data ->
-            val word = data.getStringExtra("word")
-            val translate = data.getStringExtra("translate")
-            val like = data.getBooleanExtra("like", false)
-            val id = data.getLongExtra("id", -2L)
-            if(word != null && translate != null && id != -2L) {
+            val word = data.getStringExtra(IntentKeys.WORD)
+            val translate = data.getStringExtra(IntentKeys.TRANSLATE)
+            val like = data.getBooleanExtra(IntentKeys.LIKE, false)
+            val id = data.getLongExtra(IntentKeys.WORD_ID, NodeIds.WORD_ID_NOT_SET)
+            if(word != null && translate != null && id != NodeIds.WORD_ID_NOT_SET) {
                 viewModel.updateWord(Word(id, viewModel.bookId, word, translate, like))
                 // 这里需要id
             }
         }
 
         val addResultLauncher = getResultLauncher { data ->
-            val word = data.getStringExtra("word")
-            val translate = data.getStringExtra("translate")
-            val like = data.getBooleanExtra("like", false)
+            val word = data.getStringExtra(IntentKeys.WORD)
+            val translate = data.getStringExtra(IntentKeys.TRANSLATE)
+            val like = data.getBooleanExtra(IntentKeys.LIKE, false)
             if(word != null && translate != null) {
                 viewModel.insertWord(word, translate, like)
                 // 这里需要在viewModel中计算id，因此不用赋值
@@ -99,8 +103,8 @@ class WordActivity : AppCompatActivity() {
         }
 
         val batchImportResultLauncher = getResultLauncher { data ->
-            val input = data.getStringExtra("import_text")
-            val deleteAll = data.getBooleanExtra("delete_all", false)
+            val input = data.getStringExtra(IntentKeys.IMPORT_TEXT)
+            val deleteAll = data.getBooleanExtra(IntentKeys.DELETE_ALL, false)
             if(input != null) {
                 val wordsList : MutableList<Word> = mutableListOf()
                 val bookId = viewModel.bookId // 添加缓存
@@ -127,7 +131,7 @@ class WordActivity : AppCompatActivity() {
 
         addWord.setOnClickListener {
             val intent = Intent(this, WordDialogActivity::class.java)
-            intent.putExtra("like", viewModel.like)
+            intent.putExtra(IntentKeys.LIKE, viewModel.like)
             addResultLauncher.launch(intent)
             //startActivityForResult(intent, 2)
         }
@@ -139,7 +143,7 @@ class WordActivity : AppCompatActivity() {
         batchImport.setOnClickListener {
             val intent = Intent(this, ImportActivity::class.java)
             val textNow = if(!viewModel.like) viewModel.getWords()
-                        else viewModel.getWords().filter { it.isLiked }
+                        else viewModel.getWords().filter { it.like }
             val builder = StringBuilder()
             for (word in textNow) {
                 builder.append(word.translate)
@@ -147,7 +151,7 @@ class WordActivity : AppCompatActivity() {
                 builder.append(word.word)
                 builder.append("\n")
             }
-            intent.putExtra("text_now", builder.toString())
+            intent.putExtra(IntentKeys.TEXT_NOW, builder.toString())
             batchImportResultLauncher.launch(intent)
         }
 
@@ -177,10 +181,10 @@ class WordActivity : AppCompatActivity() {
 
     fun onSetClick(word: Word) {
         val intent = Intent(this, WordDialogActivity::class.java)
-        intent.putExtra("id", word.id)
-        intent.putExtra("word", word.word)
-        intent.putExtra("like", word.isLiked)
-        intent.putExtra("translate", word.translate)
+        intent.putExtra(IntentKeys.WORD_ID, word.id)
+        intent.putExtra(IntentKeys.WORD, word.word)
+        intent.putExtra(IntentKeys.LIKE, word.like)
+        intent.putExtra(IntentKeys.TRANSLATE, word.translate)
         setResultLauncher.launch(intent)
     }
 
@@ -202,19 +206,19 @@ class WordActivity : AppCompatActivity() {
         super.onActivityResult(requestCode, resultCode, data, caller)
         when(requestCode) {
             1 -> if(resultCode == RESULT_OK && data != null) { //修改
-                val word = data.getStringExtra("word")
-                val translate = data.getStringExtra("translate")
-                val like = data.getBooleanExtra("like", false)
-                val id = data.getLongExtra("id", -1L)
+                val word = data.getStringExtra(IntentKeys.WORD)
+                val translate = data.getStringExtra(IntentKeys.TRANSLATE)
+                val like = data.getBooleanExtra(IntentKeys.LIKE, false)
+                val id = data.getLongExtra(IntentKeys.WORD_ID, -1L)
                 if(word != null && translate != null && id != -1L) {
                     viewModel.updateWord(Word(word, translate, like), id)
                     recreate()
                 }
             }
             2 -> if(resultCode == RESULT_OK && data != null) { //新建
-                val word = data.getStringExtra("word")
-                val translate = data.getStringExtra("translate")
-                val like = data.getBooleanExtra("like", false)
+                val word = data.getStringExtra(IntentKeys.WORD)
+                val translate = data.getStringExtra(IntentKeys.TRANSLATE)
+                val like = data.getBooleanExtra(IntentKeys.LIKE, false)
                 if(word != null && translate != null) {
                     viewModel.insertWord(Word(word, translate, like))
                     recreate()
