@@ -146,7 +146,7 @@ class MainActivity : AppCompatActivity() {
                     val bitmap = getBitmapFromUri(uri)
                     bitmap?.let {
                         ImageStoreManager.saveImage(this@MainActivity, bitmap, imageName)
-                        tip.visibility = View.INVISIBLE
+                        navHeaderBinding.headerTip.visibility = View.INVISIBLE
                     }
                 }
             }
@@ -159,9 +159,9 @@ class MainActivity : AppCompatActivity() {
 
             if(headerImageRes != null) {
                 Glide.with(this@MainActivity).load(headerImageRes).into(navHeaderBinding.headImage)
-                tip.visibility = View.INVISIBLE //加载到图片就隐藏
+                navHeaderBinding.headerTip.visibility = View.INVISIBLE //加载到图片就隐藏
             }
-            else tip.visibility = View.VISIBLE //否则加载出来
+            else navHeaderBinding.headerTip.visibility = View.VISIBLE //否则加载出来
         }
 
         navView.setNavigationItemSelectedListener { menuItem ->
