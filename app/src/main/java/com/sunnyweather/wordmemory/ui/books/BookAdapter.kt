@@ -3,12 +3,10 @@ package com.sunnyweather.wordmemory.ui.books
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
-import android.widget.TextView
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import com.sunnyweather.wordmemory.R
 import com.sunnyweather.wordmemory.databinding.BookItemBinding
-import com.sunnyweather.wordmemory.databinding.WordItemBinding
 import com.sunnyweather.wordmemory.logic.model.Book
 
 class BookAdapter(
@@ -16,10 +14,16 @@ class BookAdapter(
     private val onSetClick : (Book) -> Unit,
     private val onOpenClick : (Book) -> Unit,
     private val onItemClick : (Book) -> Unit,
-) : //源list直接来自viewModel中，因此在设置完，检测到改变后，直接刷新即可
-    RecyclerView.Adapter<BookAdapter.ViewHolder>() {
+) : ListAdapter<Book, BookAdapter.ViewHolder>(Diff) {
 
-    private val books : MutableList<Book> = mutableListOf()
+    companion object {
+        private val Diff = object : DiffUtil.ItemCallback<Book>() {
+
+            override fun areItemsTheSame(oldItem: Book, newItem: Book) = oldItem.id == newItem.id
+
+            override fun areContentsTheSame(oldItem: Book, newItem: Book) = oldItem == newItem
+        }
+    }
 
     inner class ViewHolder(val binding: BookItemBinding): RecyclerView.ViewHolder(binding.root) {
         fun bind(book: Book) = with(binding) {
@@ -51,19 +55,16 @@ class BookAdapter(
         holder: ViewHolder,
         position: Int
     ) {
-        val book = books[position]
-        holder.bind(book)
+        holder.bind(getItem(position))
         // 使用回调函数处理改变逻辑
     }
 
-    override fun getItemCount() = books.size
-
-    fun updateBooks(updatedBooks: MutableList<Book>, searchMessage: String = "") {
-        books.clear()
-        if(searchMessage.isNotEmpty()) {
-            books.addAll(updatedBooks.filter { it.name.contains(searchMessage, ignoreCase = true) })
-        }
-        else books.addAll(updatedBooks)
-        notifyDataSetChanged()
-    }
+//    fun updateBooks(updatedBooks: MutableList<Book>, searchMessage: String = "") {
+//        books.clear()
+//        if(searchMessage.isNotEmpty()) {
+//            books.addAll(updatedBooks.filter { it.name.contains(searchMessage, ignoreCase = true) })
+//        }
+//        else books.addAll(updatedBooks)
+//        notifyDataSetChanged()
+//    }
 }

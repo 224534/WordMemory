@@ -75,7 +75,15 @@ class WordActivity : AppCompatActivity() {
         binding.recyclerView.adapter = adapter
 
         viewModel.wordsList.observe(this) { value ->
-            adapter.updateWords(value, viewModel.searchMessage)
+            if (viewModel.searchMessage.isEmpty()) {
+                adapter.submitList(value.toList())
+                // 空搜索直接使用全部，注意需要创建新实例保证diffUtil能刷新
+            }
+            else {
+                adapter.submitList(value.filter {
+                    it.word.contains(viewModel.searchMessage) or it.translate.contains(viewModel.searchMessage)})
+                // 非空使用filter，这时候就是新实例，不需要额外toList
+            }
         }
 
         setResultLauncher = getResultLauncher { data ->

@@ -61,8 +61,15 @@ class BookActivity : AppCompatActivity() {
             viewModel.loadBooks() // 加载数据源
             viewModel.isInitialized = true
         }
-        viewModel.books.observe(this) { books ->
-            adapter.updateBooks(books, viewModel.searchMessage)
+        viewModel.books.observe(this) { value ->
+            if(viewModel.searchMessage.isEmpty()) {
+                adapter.submitList(value.toList())
+            }
+            else {
+                adapter.submitList(value.filter {
+                    it.name.contains(viewModel.searchMessage)
+                })
+            }
         }
 
         setSupportActionBar(binding.toolBar)
