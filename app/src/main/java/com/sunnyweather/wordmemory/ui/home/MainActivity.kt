@@ -27,6 +27,7 @@ import com.sunnyweather.wordmemory.IntentKeys
 import com.sunnyweather.wordmemory.NodeIds
 import com.sunnyweather.wordmemory.R
 import com.sunnyweather.wordmemory.Toast
+import com.sunnyweather.wordmemory.applyEdgeToEdgeInsets
 import com.sunnyweather.wordmemory.databinding.ActivityMainBinding
 import com.sunnyweather.wordmemory.databinding.NavHeaderBinding
 import com.sunnyweather.wordmemory.getBitmapFromUri
@@ -100,6 +101,8 @@ class MainActivity : AppCompatActivity() {
         val layoutParams = topMargin.layoutParams
         layoutParams.height = statusBarHeight - 20
         topMargin.layoutParams = layoutParams
+//        binding.root.applyEdgeToEdgeInsets()
+        // 替代原来的偏移
 
         viewModel.bookId = intent.getLongExtra(IntentKeys.BOOK_ID, NodeIds.BOOK_ID_NOT_SET)
         if(viewModel.bookId == NodeIds.BOOK_ID_NOT_SET) {

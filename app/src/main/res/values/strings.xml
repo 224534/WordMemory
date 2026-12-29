@@ -1,3 +1,36 @@
 <resources>
     <string name="app_name">WDF单词</string>
+
+    <string name="search_words">搜索单词</string>
+    <string name="search_books">搜索单词本</string>
+    <string name="add_word">添加单词</string>
+    <string name="batch_import">批量导入</string>
+    <string name="add_book">添加单词本</string>
+    <string name="empty_words">这个单词本还没有单词</string>
+    <string name="empty_search_words">没有找到匹配的单词</string>
+    <string name="empty_books">当前目录为空</string>
+    <string name="empty_search_books">没有找到匹配的项目</string>
+    <string name="create_first_node">新建第一个项目</string>
+    <string name="type_folder">目录</string>
+    <string name="type_wordbook">单词本</string>
+    <string name="delete_word">删除单词</string>
+    <string name="edit_word">编辑单词</string>
+    <string name="toggle_like">切换收藏</string>
+    <string name="open">打开</string>
+    <string name="more">更多</string>
+    <string name="refresh">刷新</string>
+    <string name="refreshed">已刷新</string>
+    <string name="mode_label">当前模式：%1$s / %2$s</string>
+    <string name="mode_memory">背诵</string>
+    <string name="mode_dictation">默写</string>
+    <string name="mode_order">顺序</string>
+    <string name="mode_random">随机</string>
+    <string name="go_to">跳转</string>
+    <string name="word">单词</string>
+    <string name="translate">中文翻译</string>
+    <string name="cancel">取消</string>
+    <string name="finish">完成</string>
+    <string name="error_empty_word">单词不能为空</string>
+    <string name="error_empty_translate">翻译不能为空</string>
+    <string name="error_empty_name">名称不能为空</string>
 </resources>
