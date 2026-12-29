@@ -1,16 +1,11 @@
 package com.sunnyweather.wordmemory.ui.words
 
 import android.view.LayoutInflater
-import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
-import android.widget.TextView
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.sunnyweather.wordmemory.R
-import com.sunnyweather.wordmemory.databinding.ActivityBookBinding
-import com.sunnyweather.wordmemory.databinding.BookItemBinding
 import com.sunnyweather.wordmemory.databinding.WordItemBinding
 import com.sunnyweather.wordmemory.logic.model.Word
 

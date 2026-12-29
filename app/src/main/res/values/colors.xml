@@ -12,4 +12,5 @@
     <color name="background">#FFFFFF</color>
     <color name="reBackground">#000000</color>
     <color name="colorButtonText">#FFFFFFFF</color>
+    <color name="basic_button_color">#FF6750A4</color>
 </resources>

@@ -7,27 +7,17 @@ import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
-import android.widget.Button
-import android.widget.EditText
-import android.widget.ImageView
-import android.widget.LinearLayout
-import android.widget.TextView
-import android.widget.ViewSwitcher
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
 import androidx.core.view.GravityCompat
-import androidx.drawerlayout.widget.DrawerLayout
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
-import com.google.android.material.navigation.NavigationView
 import com.sunnyweather.wordmemory.IntentKeys
 import com.sunnyweather.wordmemory.NodeIds
 import com.sunnyweather.wordmemory.R
 import com.sunnyweather.wordmemory.Toast
-import com.sunnyweather.wordmemory.applyEdgeToEdgeInsets
 import com.sunnyweather.wordmemory.databinding.ActivityMainBinding
 import com.sunnyweather.wordmemory.databinding.NavHeaderBinding
 import com.sunnyweather.wordmemory.getBitmapFromUri
@@ -79,10 +69,13 @@ class MainActivity : AppCompatActivity() {
         // 然后再加载不重要的UI以及无法即可看到的数据
         loadSubMainUIAndData()
 
+        // 设置监听逻辑
+        setupListeners()
+
     }
 
     // 在这里实现加载主要UI，即立刻可以被看到的UI
-    fun loadMainUI() = with(binding) {
+    private fun loadMainUI() = with(binding) {
         // 加载状态栏
         setSupportActionBar(toolBar)
         supportActionBar?.let {
@@ -143,7 +136,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    fun loadSubMainUIAndData() = with(binding) {
+    private fun loadSubMainUIAndData() = with(binding) {
         // 在这里实现加载次要UI，即不会立刻被看到的UI，以及与UI无关的数据
         val headImageResultLauncher = getResultLauncher { data ->
             data.data?.let { uri ->
@@ -197,40 +190,7 @@ class MainActivity : AppCompatActivity() {
         // 导航栏小头像以及其他信息，可以稍后显示
     }
 
-    // 重新设置展示单词本，表示切换模式
-    fun resetWordsShow(resetMode: Int) {
-        setTitle()
-        if(resetMode == MODE_RANDOM) {
-            // 只有当改变是否随机时，才需要重新设置展示单词表
-            viewModel.setWordsShow()
-        }
-        setMainText()
-        // 只有这两个操作内的变量受到模式影响，其他例如words，bookName等不会受到模式影响
-    }
-
-    // 设置真正显示的模式信息，以及相关的一系列按钮操作，并设置第一个显示的单词
-    // 展示的单词列表在调用这个之前就应该设置好
-    fun setMainText() = with(binding) {
-        if(viewModel.wordsShow.isEmpty()) {
-            // 展示前的检查
-            return
-        }
-
-        setModeText()
-        setItemText(viewModel.positionNow)
-        listSize.text = "${viewModel.wordsShow.size}"
-
-        if(viewModel.mode and MODE_MEMORY == 0) { //背诵模式
-            viewSwitcher.displayedChild = 0 //背诵模式不可见输入
-            finish.visibility = View.INVISIBLE //也不应该有完成
-            tip.visibility = View.INVISIBLE //也不该有提示
-        }
-        else { //默写模式
-            viewSwitcher.displayedChild = 1 //默写模式不可见原文
-            finish.visibility = View.VISIBLE //应该有完成
-            tip.visibility = View.VISIBLE //应该有提示
-        }
-
+    private fun setupListeners() = with(binding){
         first.setOnClickListener {
             viewModel.positionNow = 0
             setItemText(viewModel.positionNow)
@@ -293,6 +253,41 @@ class MainActivity : AppCompatActivity() {
             else {
                 "请输入正确的位置".makeToast(tag = Toast.INPUT_RIGHT_PLACE_TAG)
             }
+        }
+    }
+
+    // 重新设置展示单词本，表示切换模式
+    fun resetWordsShow(resetMode: Int) {
+        setTitle()
+        if(resetMode == MODE_RANDOM) {
+            // 只有当改变是否随机时，才需要重新设置展示单词表
+            viewModel.setWordsShow()
+        }
+        setMainText()
+        // 只有这两个操作内的变量受到模式影响，其他例如words，bookName等不会受到模式影响
+    }
+
+    // 设置真正显示的模式信息，以及相关的一系列按钮操作，并设置第一个显示的单词
+    // 展示的单词列表在调用这个之前就应该设置好
+    fun setMainText() = with(binding) {
+        if(viewModel.wordsShow.isEmpty()) {
+            // 展示前的检查
+            return
+        }
+
+        setModeText()
+        setItemText(viewModel.positionNow)
+        listSize.text = "${viewModel.wordsShow.size}"
+
+        if(viewModel.mode and MODE_MEMORY == 0) { //背诵模式
+            viewSwitcher.displayedChild = 0 //背诵模式不可见输入
+            finish.visibility = View.INVISIBLE //也不应该有完成
+            tip.visibility = View.INVISIBLE //也不该有提示
+        }
+        else { //默写模式
+            viewSwitcher.displayedChild = 1 //默写模式不可见原文
+            finish.visibility = View.VISIBLE //应该有完成
+            tip.visibility = View.VISIBLE //应该有提示
         }
     }
 

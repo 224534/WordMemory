@@ -24,10 +24,10 @@ class MainViewModel : ViewModel() {
     var positionNow = 0
 
     val inputWords by lazy {
-        MutableList<String>(words.size){""} //一个mainActivity只会有一个book，往大了设置准没错
+        MutableList(words.size){""} //一个mainActivity只会有一个book，往大了设置准没错
     }
     val tips by lazy {
-        MutableList<Tip>(words.size){ Tip("", 0) } //一个mainActivity只会有一个book，往大了设置准没错
+        MutableList(words.size){ Tip("", 0) } //一个mainActivity只会有一个book，往大了设置准没错
     }
 
     suspend fun loadWordsList() {
