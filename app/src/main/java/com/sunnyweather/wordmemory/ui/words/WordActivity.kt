@@ -8,7 +8,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultLauncher
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.sunnyweather.wordmemory.IntentKeys
 import com.sunnyweather.wordmemory.NodeIds
@@ -16,6 +19,7 @@ import com.sunnyweather.wordmemory.databinding.ActivityWordBinding
 import com.sunnyweather.wordmemory.getResultLauncher
 import com.sunnyweather.wordmemory.logic.model.Word
 import com.sunnyweather.wordmemory.ui.ImportActivity
+import kotlinx.coroutines.launch
 
 class WordActivity : AppCompatActivity() {
 
@@ -38,10 +42,39 @@ class WordActivity : AppCompatActivity() {
         setContentView(binding.root)
         // 记得更换activity视图为binding的根布局，否则显示的就与绑定的不是同一个
 
-        if(!viewModel.isInitialized) { //表示mainActivity是新建的，需要加载一些内容
-            viewModel.loadWords()
-            viewModel.isInitialized = true
+//        if(!viewModel.isInitialized) { //表示mainActivity是新建的，需要加载一些内容
+//            viewModel.loadWords()
+//            viewModel.isInitialized = true
+//        }
+        val layoutManager = LinearLayoutManager(this)
+        binding.recyclerView.layoutManager = layoutManager
+        val adapter = WordAdapter(
+            onDeleteClick = { id -> onDeleteClick(id)},
+            onLikeClick = { id, like -> onLikeClick(id, like)},
+            onSetClick = { word -> onSetClick(word)}
+        )
+        binding.recyclerView.adapter = adapter
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                // 只在start期间运行
+                // 放在最前面，保证能够更快查询数据库
+                viewModel.uiState.collect { state ->
+                    adapter.submitList(state.words)
+                }
+            }
         }
+//        viewModel.wordsList.observe(this) { value ->
+//            if (viewModel.searchMessage.isEmpty()) {
+//                adapter.submitList(value)
+//                // 空搜索直接使用全部，注意需要创建新实例保证diffUtil能刷新
+//            }
+//            else {
+//                adapter.submitList(value.filter {
+//                    it.word.contains(viewModel.searchMessage) or it.translate.contains(viewModel.searchMessage)})
+//                // 非空使用filter，这时候就是新实例，不需要额外toList
+//            }
+//        }
 
         setSupportActionBar(binding.toolBar)
         supportActionBar?.let {
@@ -58,27 +91,6 @@ class WordActivity : AppCompatActivity() {
         val params = binding.bottomMargin.layoutParams
         params.height = navigationBarHeight
         binding.bottomMargin.layoutParams = params
-
-        val layoutManager = LinearLayoutManager(this)
-        binding.recyclerView.layoutManager = layoutManager
-        val adapter = WordAdapter(
-            onDeleteClick = { id -> onDeleteClick(id)},
-            onLikeClick = { id, like -> onLikeClick(id, like)},
-            onSetClick = { word -> onSetClick(word)}
-        )
-        binding.recyclerView.adapter = adapter
-
-        viewModel.wordsList.observe(this) { value ->
-            if (viewModel.searchMessage.isEmpty()) {
-                adapter.submitList(value.toList())
-                // 空搜索直接使用全部，注意需要创建新实例保证diffUtil能刷新
-            }
-            else {
-                adapter.submitList(value.filter {
-                    it.word.contains(viewModel.searchMessage) or it.translate.contains(viewModel.searchMessage)})
-                // 非空使用filter，这时候就是新实例，不需要额外toList
-            }
-        }
 
         setResultLauncher = getResultLauncher { data ->
             val word = data.getStringExtra(IntentKeys.WORD)
@@ -141,8 +153,7 @@ class WordActivity : AppCompatActivity() {
         }
         binding.batchImport.setOnClickListener {
             val intent = Intent(this, ImportActivity::class.java)
-            val textNow = if(!viewModel.like) viewModel.getWords()
-                        else viewModel.getWords().filter { it.like }
+            val textNow = viewModel.getWords()
             val builder = StringBuilder()
             for (word in textNow) {
                 builder.append(word.translate)

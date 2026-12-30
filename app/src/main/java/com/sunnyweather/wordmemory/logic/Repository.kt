@@ -19,6 +19,8 @@ object Repository {
 
     suspend fun getBooksFromDir(parentId: Long) = booksDao.getBooksFromDir(parentId)
 
+    fun observeBooksFromDir(parentId: Long) = booksDao.observeBooksFromDir(parentId)
+
     suspend fun checkBookExist(id: Long) = booksDao.checkBookExist(id)
 
 
@@ -35,10 +37,15 @@ object Repository {
 
     suspend fun deleteByOwner(ownerId: Long) = wordsDao.deleteByOwner(ownerId)
 
-    suspend fun getWords(ownerId: Long, like: Boolean) : MutableList<Word> {
-        return if (like) wordsDao.getLikedWordsFromBook(ownerId)
+    suspend fun replaceWords(ownerId: Long, wordsList: List<Word>) = wordsDao.replaceWords(ownerId, wordsList)
+
+    suspend fun getWords(ownerId: Long, like: Boolean) =
+        if (like) wordsDao.getLikedWordsFromBook(ownerId)
         else wordsDao.getWordsFromBook(ownerId)
-    }
     // 统一封装两种调用
+
+    fun observeWords(ownerId: Long, like: Boolean) =
+        if (like) wordsDao.observeLikedWordsFromBook(ownerId)
+        else wordsDao.observeWordsFromBook(ownerId)
 
 }

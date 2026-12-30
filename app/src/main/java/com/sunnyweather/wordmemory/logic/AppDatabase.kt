@@ -10,7 +10,7 @@ import com.sunnyweather.wordmemory.logic.dao.WordsDao
 import com.sunnyweather.wordmemory.logic.model.Book
 import com.sunnyweather.wordmemory.logic.model.Word
 
-@Database(version = 3, entities = [Book::class, Word::class], exportSchema = false)
+@Database(version = 4, entities = [Book::class, Word::class], exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun booksDao() : BooksDao

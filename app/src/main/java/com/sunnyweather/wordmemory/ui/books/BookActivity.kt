@@ -7,7 +7,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultLauncher
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.sunnyweather.wordmemory.IntentKeys
 import com.sunnyweather.wordmemory.NodeIds
@@ -18,6 +21,7 @@ import com.sunnyweather.wordmemory.logic.model.Book
 import com.sunnyweather.wordmemory.makeToast
 import com.sunnyweather.wordmemory.ui.home.MainActivity
 import com.sunnyweather.wordmemory.ui.words.WordActivity
+import kotlinx.coroutines.launch
 
 class BookActivity : AppCompatActivity() {
 
@@ -51,20 +55,27 @@ class BookActivity : AppCompatActivity() {
         )
         binding.recyclerView.adapter = adapter
 
-        if(!viewModel.isInitialized) {
-            viewModel.loadBooks() // 加载数据源
-            viewModel.isInitialized = true
-        }
-        viewModel.books.observe(this) { value ->
-            if(viewModel.searchMessage.isEmpty()) {
-                adapter.submitList(value.toList())
-            }
-            else {
-                adapter.submitList(value.filter {
-                    it.name.contains(viewModel.searchMessage)
-                })
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.uiState.collect { state ->
+                    adapter.submitList(state.books)
+                }
             }
         }
+//        if(!viewModel.isInitialized) {
+//            viewModel.loadBooks() // 加载数据源
+//            viewModel.isInitialized = true
+//        }
+//        viewModel.books.observe(this) { value ->
+//            if(viewModel.searchMessage.isEmpty()) {
+//                adapter.submitList(value.toList())
+//            }
+//            else {
+//                adapter.submitList(value.filter {
+//                    it.name.contains(viewModel.searchMessage)
+//                })
+//            }
+//        }
 
         setSupportActionBar(binding.toolBar)
         supportActionBar?.let {
