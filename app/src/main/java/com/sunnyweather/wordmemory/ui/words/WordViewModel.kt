@@ -48,7 +48,7 @@ class WordViewModel(
                 it.word.contains(searchMessage, ignoreCase = true) || it.translate.contains(searchMessage, ignoreCase = true)
             }
         }
-        WordUiState(visibleWords)
+        WordUiState(words, visibleWords)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,

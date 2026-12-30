@@ -9,6 +9,7 @@ import com.sunnyweather.wordmemory.logic.AppDatabase
 import com.sunnyweather.wordmemory.logic.model.Book
 import com.sunnyweather.wordmemory.logic.model.Word
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
@@ -81,6 +82,28 @@ fun <T> LiveData<T>.awaitValue(
         Thread.sleep(10)
     }
     throw AssertionError("等待超时：$description")
+}
+
+/**
+ * 等待 StateFlow 的值满足条件。
+ * Room Flow 的收集与 stateIn 的状态更新都需要主线程消息循环推进，
+ * 因此这里每轮都先 idle 主线程再读取 value。
+ */
+fun <T> StateFlow<T>.awaitValue(
+    timeoutMs: Long = 3_000,
+    description: String = "StateFlow 更新",
+    predicate: (T) -> Boolean = { true }
+): T {
+    val deadline = System.currentTimeMillis() + timeoutMs
+    while (System.currentTimeMillis() < deadline) {
+        shadowOf(Looper.getMainLooper()).idle()
+        val current = value
+        if (predicate(current)) return current
+        Thread.sleep(10)
+    }
+    shadowOf(Looper.getMainLooper()).idle()
+    if (!predicate(value)) throw AssertionError("等待超时：$description")
+    return value
 }
 
 /**
